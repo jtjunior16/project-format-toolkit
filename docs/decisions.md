@@ -1,6 +1,16 @@
 # Decisions
 _Newest first. One entry per decision: what was asked, what we chose, why. Never edit old entries. Add a new one that supersedes them._
 
+## 2026-12-04: Scribe and save-state share log formats by copy, checked by the selftest
+Asked: Add a scribe agent that writes STATUS.md, docs/journal.md and docs/decisions.md, and keep the save-state skill, reusing the scribe's format.
+Chose: both files spell out the formats (STATUS headings, Asked/Chose/Why). The selftest fails if the STATUS headings differ or either file drops the decision fields, and each file points at the other.
+Why: the alternatives were save-state dispatching the scribe agent (slower and costlier for a skill meant to be quick) or save-state reading `agents/scribe.md` from the plugin folder (no confirmed way for a skill to locate it once installed). A copy with a drift check keeps both self-contained.
+
+## 2026-12-04: Designer has no Bash; scribe has read-only Bash
+Asked: Add a designer (writes only docs/design/) and a scribe (writes only the three log files), with least privilege.
+Chose: designer gets Read, Grep, Glob, Write, Edit and no Bash, since specs never need a command run. scribe gets Bash for read-only `git log`/`git diff`/`gh pr view`, so it records what actually changed rather than only what reports claim. Both are `sonnet`; neither commits.
+Why: Bash can't be path-limited in frontmatter, so it goes only to agents that need it.
+
 ## 2026-12-04: Agents look for the rules in two places
 Asked: pr-reviewer and security-scanner read `.claude/universal-rules.md`, which doesn't exist in this repo. Make agents look in both places.
 Chose: every agent, plus the `toolkit` and `start` skills, reads `.claude/universal-rules.md` and falls back to `skills/project-starter/templates/universal-rules.md`. The skills got the same fix because `/toolkit` in this repo printed "not set up with project-format-toolkit".

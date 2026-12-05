@@ -66,6 +66,19 @@ printf -- '---\nname: open\ndescription: x\n---\n' > "$TMP/agents/open.md"
 printf -- '---\nname: odd\ndescription: x\ntools: Read\nmodel: gpt-4\n---\n' > "$TMP/agents/odd.md"
 [[ $(check_agent "$TMP/agents/odd.md") == *"unknown model"* ]] && ok "rejects unknown model" || bad "unknown model accepted"
 
+echo "== Log formats (scribe agent and save-state skill agree)"
+status_fmt() { # the headings of the STATUS.md template a file documents
+  tr -d '\r' < "$1" | awk '/^# Status$/{f=1} f&&/^```/{exit} f&&/^(# |## |_Last saved)/'; }
+SCRIBE="$KIT/agents/scribe.md"; SAVE="$KIT/skills/save-state/SKILL.md"
+[[ -n $(status_fmt "$SCRIBE") && $(status_fmt "$SCRIBE") == "$(status_fmt "$SAVE")" ]] \
+  && ok "same STATUS.md headings" || bad "STATUS.md format differs between scribe.md and save-state"
+for f in "$SCRIBE" "$SAVE"; do
+  grep -q 'Asked' "$f" && grep -q 'Chose' "$f" && grep -q 'Why' "$f" \
+    && ok "decisions use Asked/Chose/Why: ${f#$KIT/}" || bad "decision fields missing: ${f#$KIT/}"
+done
+sed 's/^## Next steps$/## Todo/' "$SCRIBE" > "$TMP/scribe-drift.md"
+[[ $(status_fmt "$TMP/scribe-drift.md") != "$(status_fmt "$SAVE")" ]] && ok "detects STATUS format drift" || bad "drift not detected"
+
 kit_v=$("$PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$KIT/.claude-plugin/plugin.json")
 rules_v=$(head -1 "$KIT/skills/project-starter/templates/universal-rules.md" | sed -n 's/.*universal-rules v\([0-9.]*\).*/\1/p')
 [[ ${kit_v%.*} == "$rules_v" ]] && ok "versions agree: plugin $kit_v, rules v$rules_v" \

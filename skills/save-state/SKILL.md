@@ -26,7 +26,7 @@ gh pr view >/dev/null 2>&1 || gh pr create --draft --fill   # draft PR, so the w
 The WIP commit disappears when the PR is squash-merged. If there's no unfinished work, skip this step.
 
 ## 3. Overwrite STATUS.md
-STATUS.md is a snapshot, so replace the whole file. Don't append.
+STATUS.md is a snapshot, so replace the whole file. Don't append. (The `scribe` agent writes the same formats for STATUS.md, the journal and decisions. If you change a format here, change it in `agents/scribe.md` too; the selftest checks they match.)
 
 ```markdown
 # Status
