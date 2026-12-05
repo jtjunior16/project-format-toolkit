@@ -20,6 +20,8 @@ Scaffolds new repos with one set of conventions, enforced in two layers:
 | `agents/architect.md` | agent | Turns a request into a plan: files with one owner agent each, interfaces, tests, risks, branch and PR title (read-only) |
 | `agents/coder.md` | agent | Implements one task, editing only the files the plan assigns to it, then runs lint and tests |
 | `agents/test-writer.md` | agent | Writes tests from the plan, not from the coder's code, editing only test files |
+| `agents/designer.md` | agent | Writes UI specs, screen flows and copy, editing only `docs/design/` |
+| `agents/scribe.md` | agent | Records a run in `STATUS.md`, `docs/journal.md` and `docs/decisions.md`, editing only those |
 | `agents/pr-reviewer.md` | agent | Reviews changes against the rules (read-only) |
 | `agents/security-scanner.md` | agent | Finds secrets, PII and unsafe patterns that gates miss (read-only) |
 

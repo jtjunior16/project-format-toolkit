@@ -1,4 +1,4 @@
-<!-- universal-rules v1.3 · 2026-12-04 · source: project-format-toolkit plugin, skills/project-starter/templates/universal-rules.md -->
+<!-- universal-rules v1.4 · 2026-12-04 · source: project-format-toolkit plugin, skills/project-starter/templates/universal-rules.md -->
 # Universal rules
 
 These rules apply to every project. Each one is tagged with a tier and how it is enforced.
@@ -85,5 +85,7 @@ Plugin commands are namespaced as `/project-format-toolkit:<name>`. Trigger phra
 - `architect` turns a request into a plan: files with one owner agent each, interfaces, tests needed, risks, branch name and PR title. Read-only. Use before a multi-file change.
 - `coder` implements one task from an approved plan, editing only its assigned files, then runs lint and tests.
 - `test-writer` writes tests from the plan (not from the coder's code), editing only test files.
+- `designer` writes UI specs, screen flows and copy, editing only `docs/design/`. Stack-agnostic.
+- `scribe` records a run's decisions, journal entry and status in `STATUS.md`, `docs/journal.md` and `docs/decisions.md`, editing only those.
 - `pr-reviewer` reviews a PR, branch or recent commits against these rules, CLAUDE.md and `docs/decisions.md`. Use it before merging a branch or after a large change.
 - `security-scanner` looks for secrets, PII and unsafe patterns that gates miss. Use it before making a repo public or after adding data files.

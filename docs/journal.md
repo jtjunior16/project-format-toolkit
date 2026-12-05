@@ -2,6 +2,8 @@
 _Newest first. Short entries as work happens: what was done, what was learned, what surprised us._
 
 ## 2026-12-04
+- Added the designer and scribe agents (v1.4.0), PR 2 of the agent-team revamp. Next: the `/build` orchestrator skill.
+- The selftest now checks that the scribe and save-state document the same STATUS.md headings and decision fields, including a drift case.
 - Added the architect, coder and test-writer agents (v1.3.0), the first PR of the agent-team revamp. Next: designer and scribe, then the `/build` orchestrator skill.
 - Surprised us: the docs say subagents can spawn subagents (up to 3 levels), contrary to the plan's assumption. We kept the orchestrator as a skill anyway (see decisions).
 - Found and fixed this: pr-reviewer, security-scanner, `/toolkit` and `/start` only looked for `.claude/universal-rules.md`, so in this repo they missed the rules entirely.
