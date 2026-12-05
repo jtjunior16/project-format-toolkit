@@ -1,6 +1,11 @@
 # Decisions
 _Newest first. One entry per decision: what was asked, what we chose, why. Never edit old entries. Add a new one that supersedes them._
 
+## 2026-12-04: The architect checks new message text against existing messages
+Asked: In the first /build run, the architect's plan told tests to match "STATUS.md was last saved", which the existing commits-since warning also contains. How do we stop plans from specifying ambiguous strings?
+Chose: a planning rule in `agents/architect.md`: for any new user-visible text, Grep the existing messages in the same output, pick wording and a test pattern unique to the new message, and state both (plus any message it could be confused with) under Interfaces. The selftest checks the rule stays. Patch bump to 1.6.2; universal-rules unchanged.
+Why: test-writer works from the plan, not the code, so an ambiguous pattern in the plan becomes a flaky or wrong test. Catching it at planning time is cheaper than a fix round, and this run only recovered because test-writer noticed on its own.
+
 ## 2026-12-04: /build waits for the new CI run before watching it
 Asked: In the first /build run, `gh pr checks --watch` right after the scribe's push reported the previous run's pass, and the merge was refused because the required check was still pending. How should step 9 wait?
 Chose: record `git rev-parse HEAD`, poll `gh run list --commit <sha>` every 5 seconds until a run exists, then `gh pr checks --watch`. Patch bump to 1.6.1; universal-rules is unchanged, so its v1.6 line stays.

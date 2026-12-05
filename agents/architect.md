@@ -20,6 +20,7 @@ Use Bash only for read-only commands (`git log`, `git status`, `git diff`, `ls`,
 - **Every file gets exactly one owner.** Owners: `coder` (source, config, scripts, docs other than below), `test-writer` (tests only: `tests/`, or the project's test script), `designer` (`docs/design/` only), `scribe` (`STATUS.md`, `docs/journal.md`, `docs/decisions.md`). Parallel agents share one branch, so two owners for one file is a conflict. Never assign a file twice.
 - **Interfaces before code.** Name the functions, CLI flags, file formats or outputs other pieces depend on, precisely enough that `test-writer` can write tests without seeing the implementation.
 - **Tests from behavior.** List the behaviors to test, including edge cases and failure paths.
+- **New text must not overlap existing messages.** When the plan adds user-visible text (a warning, error, prompt or CLI output line), Grep for the messages already printed to the same output. Choose wording, and give test-writer a match pattern, that appears **only** in the new message: e.g. `was last saved [0-9]+ days ago`, not `STATUS.md was last saved`, which an existing warning also contains. Under Interfaces, give both the exact text and that unique pattern, and name any existing message it must not be confused with.
 - **Follow the rules:** branch `type/short-kebab-description`, a Conventional Commit PR title, a version bump if the project requires one, and the `docs/decisions.md` entries this change implies.
 
 ## 3. Report
