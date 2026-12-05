@@ -1,6 +1,25 @@
 # Decisions
 _Newest first. One entry per decision: what was asked, what we chose, why. Never edit old entries. Add a new one that supersedes them._
 
+## 2026-12-04: Agents look for the rules in two places
+Asked: pr-reviewer and security-scanner read `.claude/universal-rules.md`, which doesn't exist in this repo. Make agents look in both places.
+Chose: every agent, plus the `toolkit` and `start` skills, reads `.claude/universal-rules.md` and falls back to `skills/project-starter/templates/universal-rules.md`. The skills got the same fix because `/toolkit` in this repo printed "not set up with project-format-toolkit".
+Why: scaffolded projects have the copied file; this repo imports the live template instead (see "The toolkit follows its own rules"). One fallback covers both without a special case per repo.
+
+## 2026-12-04: A model per agent
+Asked: Pick a `model` per agent where it helps: cheaper for scanning, stronger for planning.
+Chose: architect `opus` (the plan steers everything after it), coder, test-writer and pr-reviewer `sonnet`, security-scanner `haiku` (pattern-matching over files). The docs confirm `model` accepts `sonnet`, `opus`, `haiku`, `fable`, `inherit` or a full model ID, and plugin agents honor it. The selftest rejects any other value.
+Why: planning mistakes are the most expensive to fix later; scanning is wide but shallow.
+
+## 2026-12-04: Build agents: one owner per file, no worktrees, no nesting
+Asked: Add an orchestrated team of agents (architect, coder, test-writer, then designer, scribe and a build skill). Use worktree isolation only if Claude Code supports it, and give write access only to agents that need it.
+Chose:
+- The orchestrator will be a skill in the main session, not an agent. The docs say subagents *can* spawn subagents (up to 3 levels), so this is a choice, not a platform limit: the user's plan approval and the merge must happen in the conversation the user is watching. No agent lists the `Agent` tool; the selftest enforces it.
+- No `isolation: worktree`, although the field exists. Each worktree is its own branch, which the orchestrator would have to merge back. Instead the architect's plan gives every file exactly one owner, so parallel agents can share one branch without conflicts.
+- Least privilege: architect, pr-reviewer and security-scanner have no Write or Edit. coder and test-writer do, and each has an `## Allowed paths` section; the selftest fails any agent with Write/Edit and no such list. Bash can't be limited by path in frontmatter, so for shell commands the limit lives in the prompt (no commits, pushes or branch changes; the main session does those).
+- test-writer writes from the plan's interfaces and is told not to read the coder's changes, so the code isn't only checked by its author.
+Why: separate reviewers and planners catch more than one agent checking its own work. Plan-level file ownership is simpler and more predictable than merging worktrees.
+
 ## 2026-11-06: Branch → PR → squash-merge for every change (supersedes "commit directly to main")
 Asked: Should the plugin's conventions switch from committing directly to main to a branch system, so anyone opening the repo can follow each change? And should Claude say where and how it will edit, and on which branch, before it starts?
 Chose:
