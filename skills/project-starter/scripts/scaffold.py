@@ -6,7 +6,9 @@ so it lives here, where it behaves the same every time and can be tested.
 
 Usage:
   scaffold.py new  --target DIR --name NAME --purpose TEXT [options]
-  scaffold.py sync --target DIR          # refresh copied, never-edited files only
+  scaffold.py sync --target DIR [--preflight]
+                                         # refresh copied, never-edited files only; refuses
+                                         # the plugin's own repo and rule downgrades
   scaffold.py patch-alembic --target DIR # make migrations/env.py read DATABASE_URL
 
 Stdlib only. Never overwrites an existing file in `new` mode (prints SKIP instead).
@@ -160,8 +162,52 @@ def same_settings(a: Path, b: Path) -> bool:
         return ta == tb  # read_text already turned CRLF into LF
 
 
+def rules_version(path: Path):
+    """(major, minor) from a universal-rules.md first line, or None."""
+    try:
+        first = path.read_text(encoding="utf-8").split("\n", 1)[0]
+    except OSError:
+        return None
+    m = re.search(r"universal-rules v(\d+)\.(\d+)", first)
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def sync_refusal(target: Path):
+    """Why `sync` must not run on this target, or None if it's safe."""
+    manifest = target / ".claude-plugin" / "plugin.json"
+    if manifest.exists():
+        try:
+            name = json.loads(manifest.read_text(encoding="utf-8")).get("name")
+        except ValueError:
+            name = None
+        if name == "project-format-toolkit":
+            return (
+                "this is the project-format-toolkit source repo. Its templates are the live "
+                "rules and hooks, so there is nothing to sync, and syncing would create "
+                "stale copies."
+            )
+    have = rules_version(target / ".claude" / "universal-rules.md")
+    installed = rules_version(TEMPLATES / "universal-rules.md")
+    if have and installed and have > installed:
+        return (
+            f"this project has universal-rules v{have[0]}.{have[1]}, but the installed "
+            f"project-format-toolkit (v{kit_version()}) has v{installed[0]}.{installed[1]}. "
+            "Syncing would downgrade it. Update the plugin first: "
+            "`claude plugin marketplace update <marketplace>`, then "
+            "`claude plugin update project-format-toolkit@<marketplace>`, "
+            "then reload Claude Code."
+        )
+    return None
+
+
 def cmd_sync(a: argparse.Namespace) -> None:
     target = Path(a.target).resolve()
+    why = sync_refusal(target)
+    if why:
+        raise SystemExit(f"REFUSED sync: {why}")
+    if a.preflight:
+        print(f"OK     ready to sync to project-format-toolkit v{kit_version()}")
+        return
     report: list = []
     for src, dest in SYNCED.items():
         new = (TEMPLATES / src).read_text(encoding="utf-8")
@@ -227,6 +273,7 @@ def main() -> None:
 
     s = sub.add_parser("sync")
     s.add_argument("--target", required=True)
+    s.add_argument("--preflight", action="store_true", help="only check that sync is safe here")
     s.set_defaults(func=cmd_sync)
 
     pa = sub.add_parser("patch-alembic")
