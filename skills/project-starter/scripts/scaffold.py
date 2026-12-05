@@ -14,7 +14,6 @@ Stdlib only. Never overwrites an existing file in `new` mode (prints SKIP instea
 
 import argparse
 import datetime as dt
-import filecmp
 import json
 import re
 import stat
@@ -81,7 +80,7 @@ def write(target: Path, rel: str, content: str, report: list, overwrite=False) -
         return
     dest.parent.mkdir(parents=True, exist_ok=True)
     existed = dest.exists()
-    dest.write_text(content, encoding="utf-8")
+    dest.write_text(content, encoding="utf-8", newline="\n")  # LF, as .gitattributes says
     if rel in EXECUTABLE:
         dest.chmod(dest.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     report.append(f"{'UPDATE' if existed else 'WRITE '} {rel}")
@@ -152,6 +151,15 @@ def cmd_new(a: argparse.Namespace) -> None:
     print("\n".join(report))
 
 
+def same_settings(a: Path, b: Path) -> bool:
+    """Same JSON content, ignoring formatting and line endings (CRLF on Windows)."""
+    ta, tb = a.read_text(encoding="utf-8"), b.read_text(encoding="utf-8")  # CRLF -> LF
+    try:
+        return json.loads(ta) == json.loads(tb)
+    except ValueError:
+        return ta == tb  # read_text already turned CRLF into LF
+
+
 def cmd_sync(a: argparse.Namespace) -> None:
     target = Path(a.target).resolve()
     report: list = []
@@ -165,7 +173,11 @@ def cmd_sync(a: argparse.Namespace) -> None:
     print("\n".join(report))
     # settings.json may hold project additions: report drift, never overwrite
     s_new, s_cur = TEMPLATES / "claude/settings.json", target / ".claude/settings.json"
-    if s_cur.exists() and not filecmp.cmp(s_new, s_cur, shallow=False):
+    if not s_cur.exists():
+        return
+    if same_settings(s_new, s_cur):
+        print("SAME   .claude/settings.json")
+    else:
         print(
             f"DIFF   .claude/settings.json differs from project-format-toolkit v{kit_version()}. "
             f"Review against: {s_new}"
@@ -192,7 +204,7 @@ def cmd_patch_alembic(a: argparse.Namespace) -> None:
     )
     if n != 1:
         raise SystemExit("could not find `config = context.config` in migrations/env.py")
-    env_py.write_text(text, encoding="utf-8")
+    env_py.write_text(text, encoding="utf-8", newline="\n")
     print("UPDATE migrations/env.py (reads DATABASE_URL)")
 
 

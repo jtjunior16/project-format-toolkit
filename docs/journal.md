@@ -2,6 +2,9 @@
 _Newest first. Short entries as work happens: what was done, what was learned, what surprised us._
 
 ## 2026-12-04
+- Fixed four bugs hit while scaffolding a project on Windows (v1.6.3, `fix/guard-false-positives-and-crlf`). The guard blocked commands that only mention `.env` as text (a sed replacement, `git check-ignore -q .env`, a heredoc PR body), and checked the branch once per command, so `git switch -c x && git commit` on main was blocked while `git switch main && git commit` from a branch got through. scaffold.py wrote CRLF files on Windows, which made `sync` report a false `DIFF .claude/settings.json`.
+- The guard now splits commands into segments, masks quoted text, comments and heredoc bodies unless an interpreter runs them, and tracks the branch through `git switch`/`git checkout`. Every new selftest check fails on the old code. Selftest 162 passed, 0 failed.
+- Surprised us: inside the selftest, Git Bash's `grep` for a carriage-return byte matched every file, so CR checks run through Python. Also, the template renderer read an f-string's `{{commit}}` in guard.py as a placeholder.
 - The architect now checks new user-visible text against existing messages and gives tests a unique match pattern (v1.6.2, `fix/architect-check-message-overlap`), the second lesson from the first /build run.
 - Fixed a race in /build step 9 (v1.6.1, `fix/build-ci-watch-race`): it now waits for a CI run on the just-pushed commit before watching checks. Found in the first /build run, where branch protection refused a merge that the stale watch had cleared.
 - Updated the installed plugin from 1.2.0 to 1.5.0 (`claude plugin marketplace update jt-plugins`, then `claude plugin update project-format-toolkit@jt-plugins`, then reload), and used it for the first real `/project-format-toolkit:build` run: the stale-STATUS warning (v1.6.0, branch `feat/stale-status-warning`, PR #5).
