@@ -1,6 +1,21 @@
 # Decisions
 _Newest first. One entry per decision: what was asked, what we chose, why. Never edit old entries. Add a new one that supersedes them._
 
+## 2026-12-04: /build sends must-fix findings to the file's owner
+Asked: The spec said must-fix review findings go back to the coder, max 2 rounds.
+Chose: each finding goes to the agent that owns the file in the plan (coder for source, test-writer for tests, designer for `docs/design/`), still capped at 2 rounds, after which /build stops and reports. A finding on a file nobody owns stops the run.
+Why: the coder isn't allowed to edit tests or design docs, so routing everything to it would either break least privilege or leave test bugs unfixable.
+
+## 2026-12-04: /build triggers by phrase as well as by command
+Asked: How should /project-format-toolkit:build start?
+Chose: the slash command, plus "build this with the team" and "use the agent team".
+Why: a run always stops at plan approval before any branch or edit, so an accidental trigger costs one architect run and nothing else.
+
+## 2026-12-04: The orchestrator never edits files itself
+Asked: What does the /build skill do in the main session?
+Chose: it dispatches agents, runs git/gh, and checks that each agent changed only its assigned files, but makes no file edits itself. The plan's ownership table is the single source of who may change what.
+Why: if the orchestrator patched files directly, nothing would review or own those edits, and the reviewers' findings couldn't be routed to an owner.
+
 ## 2026-12-04: Scribe and save-state share log formats by copy, checked by the selftest
 Asked: Add a scribe agent that writes STATUS.md, docs/journal.md and docs/decisions.md, and keep the save-state skill, reusing the scribe's format.
 Chose: both files spell out the formats (STATUS headings, Asked/Chose/Why). The selftest fails if the STATUS headings differ or either file drops the decision fields, and each file points at the other.

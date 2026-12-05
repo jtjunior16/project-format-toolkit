@@ -79,6 +79,25 @@ done
 sed 's/^## Next steps$/## Todo/' "$SCRIBE" > "$TMP/scribe-drift.md"
 [[ $(status_fmt "$TMP/scribe-drift.md") != "$(status_fmt "$SAVE")" ]] && ok "detects STATUS format drift" || bad "drift not detected"
 
+echo "== build orchestrator"
+missing=""
+for ref in $(cat "$KIT"/skills/*/SKILL.md "$KIT"/agents/*.md "$KIT/README.md" "$KIT/skills/project-starter/templates/universal-rules.md" \
+  | tr -d '\r' | grep -oE 'project-format-toolkit:[a-z][a-z-]*' | sort -u); do
+  n=${ref#project-format-toolkit:}
+  [[ -f "$KIT/agents/$n.md" || -f "$KIT/skills/$n/SKILL.md" ]] || missing="$missing $n"
+done
+[[ -z $missing ]] && ok "every project-format-toolkit:<name> reference exists" || bad "unknown agent/skill referenced:$missing"
+BUILD="$KIT/skills/build/SKILL.md"
+grep -q "wait for the user's OK" "$BUILD" && ok "build stops for plan approval" || bad "build lost its approval stop"
+grep -q "at most 2 rounds" "$BUILD" && ok "build caps fix rounds at 2" || bad "build lost its fix-round cap"
+grep -q "Stop and ask the user whenever any agent reports" "$BUILD" && ok "build stops on blockers" || bad "build lost its blocker stop"
+undispatched=""
+for a in architect coder test-writer designer pr-reviewer security-scanner scribe; do
+  grep -q "project-format-toolkit:$a" "$BUILD" || undispatched="$undispatched $a"
+done
+[[ -z $undispatched ]] && ok "build dispatches every agent" || bad "build never dispatches:$undispatched"
+grep -q '/project-format-toolkit:build' "$KIT/skills/project-starter/templates/universal-rules.md" && ok "§7 lists /build" || bad "§7 missing /build"
+
 kit_v=$("$PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$KIT/.claude-plugin/plugin.json")
 rules_v=$(head -1 "$KIT/skills/project-starter/templates/universal-rules.md" | sed -n 's/.*universal-rules v\([0-9.]*\).*/\1/p')
 [[ ${kit_v%.*} == "$rules_v" ]] && ok "versions agree: plugin $kit_v, rules v$rules_v" \

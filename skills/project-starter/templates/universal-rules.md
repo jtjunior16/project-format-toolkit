@@ -1,4 +1,4 @@
-<!-- universal-rules v1.4 · 2026-12-04 · source: project-format-toolkit plugin, skills/project-starter/templates/universal-rules.md -->
+<!-- universal-rules v1.5 · 2026-12-04 · source: project-format-toolkit plugin, skills/project-starter/templates/universal-rules.md -->
 # Universal rules
 
 These rules apply to every project. Each one is tagged with a tier and how it is enforced.
@@ -78,6 +78,7 @@ Plugin commands are namespaced as `/project-format-toolkit:<name>`. Trigger phra
 | `/project-format-toolkit:start` | "start session", "state check", "where were we" | Reads STATUS.md, shows commits since the last save, checks Postgres, tests, git hooks and blank `.env` keys, lists open branches and PRs, offers to resume one, then prints this list |
 | `/project-format-toolkit:save-state` | "save state", "I have to go", "shutdown", "wrap up" | Commits finished work, handles unfinished work per §2, overwrites STATUS.md, appends to the journal, pushes |
 | `/project-format-toolkit:toolkit` | "what commands do I have?" | Prints this section |
+| `/project-format-toolkit:build` | "build this with the team", "use the agent team" | Runs the agents for one change: architect plans, you approve, coder/test-writer/designer build in parallel, pr-reviewer and security-scanner review (max 2 fix rounds), then PR, scribe logs, CI and squash-merge. Stops and asks on any blocker |
 | `/project-format-toolkit:sync-rules` | (explicit only) | Updates this file and the copied gate scripts to the installed project-format-toolkit version |
 | `/project-format-toolkit:project-starter` | (explicit only) | Scaffolds a new project (interview, then files, then gates) |
 
