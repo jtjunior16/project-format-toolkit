@@ -1,6 +1,14 @@
 # Decisions
 _Newest first. One entry per decision: what was asked, what we chose, why. Never edit old entries. Add a new one that supersedes them._
 
+## 2026-12-04: Every PR updates STATUS.md, and CI enforces it (supersedes the shutdown-only STATUS rule)
+Asked: Why isn't STATUS.md updated before each PR? A "save state" PR that only refreshes STATUS.md is bloat. Can STATUS be updated as part of every PR?
+Chose:
+- universal-rules §3/§4 (v1.7): every PR overwrites STATUS.md on its branch before `gh pr create`, written as it will read after the merge. `/save-state` rewrites it only if something changed since the last PR, and never opens a `docs/save-state-<date>` PR when nothing did.
+- A CI step on PRs (plugin and scaffolded ci.yml) fails when the PR diff doesn't touch STATUS.md. The `skip-status` label skips it; `labeled`/`unlabeled` re-run CI.
+- pr-reviewer checks the content (post-merge wording, no stale next steps). The status line now reads "Updated in every PR and by /project-format-toolkit:save-state". Minor bump to 1.7.0.
+Why: the old rule tied STATUS to shutdown, so hand-run PRs (like #8) skipped it, and main's STATUS drifted until a separate save-state PR. A judgment-only rule is what failed on #8, so a gate backs it. Writing STATUS as post-merge avoids a follow-up PR to flip "awaiting CI" to "merged". The cost is that tiny PRs must touch STATUS too, which the label covers. Alternatives that lost: judgment only (already failed once); having save-state commit straight to main (breaks §2 and branch protection).
+
 ## 2026-12-04: The guard treats quoted text and heredoc bodies as data, unless an interpreter runs them
 Asked: The guard blocked any command containing a `.env` token, including commit messages, sed replacement text and heredoc PR bodies. How narrow should the .env check be, and how should it be tested?
 Chose: scan each command segment, skipping quoted strings, comments and heredoc bodies. Still scan them when the command is an interpreter (python, bash, sh, node, pwsh, powershell, perl, ruby, eval, ssh, also behind `uv run`, `env`, `sudo`, `xargs`), when a string follows `-c`/`-Command`, when a quoted string is a bare .env path, and when it contains command substitution. `git check-ignore`/`status`/`ls-files` are allowed unless piped or redirected. Tests went into `tests/selftest.sh`, not a new pytest suite. Patch bump to 1.6.3.

@@ -29,7 +29,7 @@ Gates already enforce commit format, secrets patterns, branch names and lint. Do
 5. **Secrets vs. config.** Are non-secret parameters hardcoded or in `.env` instead of `config.yaml`? Was a new env key added without updating `.env.example`?
 6. **PII/customer data** in fixtures, logs, docs or sample files.
 7. **Data changes.** Is every schema change an Alembic migration with a working downgrade? Are backfills and downstream impact addressed?
-8. **Logs.** Is every decision made in this change recorded in `docs/decisions.md`?
+8. **Logs.** Is every decision made in this change recorded in `docs/decisions.md`? Does the PR update `STATUS.md` and `docs/journal.md`, and does STATUS describe the state after this PR merges (no "awaiting CI", no stale next steps it just completed)? CI only checks that STATUS.md was touched, not what it says.
 9. **Correctness and tests.** Real bugs, missing edge cases, tests that don't test anything.
 
 ## 4. Report
