@@ -320,6 +320,20 @@ echo "edited" >> "$P/.claude/universal-rules.md"
 "$PY" -c 'import json,sys; p=sys.argv[1]; d=json.load(open(p)); d["x-test"]=1; json.dump(d,open(p,"w"))' "$P/.claude/settings.json"
 "$PY" "$SCAFFOLD" sync --target "$P" | grep -q "DIFF   .claude/settings.json" && ok "changed settings.json: DIFF" || bad "settings.json DIFF"
 cp "$KIT/skills/project-starter/templates/claude/settings.json" "$P/.claude/settings.json"
+"$PY" "$SCAFFOLD" sync --target "$P" --preflight | grep -q "^OK " && ok "sync preflight: OK on a project" || bad "sync preflight on a project"
+K="$TMP/kit-copy"; mkdir -p "$K/.claude-plugin"; cp "$KIT/.claude-plugin/plugin.json" "$K/.claude-plugin/"
+out=$("$PY" "$SCAFFOLD" sync --target "$K" 2>&1); rc=$?
+[[ $rc != 0 && $out == *"REFUSED sync"*"source repo"* && ! -e "$K/.claude" && ! -e "$K/scripts" ]] \
+  && ok "sync refuses the plugin's own repo, writes nothing" || bad "sync ran on the plugin repo (exit $rc)"
+"$PY" "$SCAFFOLD" sync --target "$K" --preflight >/dev/null 2>&1 && bad "preflight passed the plugin repo" || ok "sync preflight refuses the plugin repo"
+cp "$P/.claude/universal-rules.md" "$TMP/rules.bak"
+"$PY" -c 'import sys; p=sys.argv[1]; t=open(p,encoding="utf-8").read().split("\n",1); open(p,"w",encoding="utf-8",newline="\n").write("<!-- universal-rules v99.0 · test -->\n"+t[1])' "$P/.claude/universal-rules.md"
+out=$("$PY" "$SCAFFOLD" sync --target "$P" 2>&1); rc=$?
+[[ $rc != 0 && $out == *"REFUSED sync"*"downgrade"* ]] && head -1 "$P/.claude/universal-rules.md" | grep -q "v99.0" \
+  && ok "sync refuses a rules downgrade, leaves the file" || bad "sync downgraded newer rules (exit $rc)"
+cp "$TMP/rules.bak" "$P/.claude/universal-rules.md"
+grep -q -- "--preflight" "$KIT/skills/sync-rules/SKILL.md" && grep -q "REFUSED sync" "$KIT/skills/sync-rules/SKILL.md" \
+  && ok "sync-rules skill runs the preflight and stops on REFUSED" || bad "sync-rules skill missing preflight step"
 
 echo "== patch-alembic"
 mkdir -p "$P/migrations"; printf 'from alembic import context\r\nconfig = context.config\r\n' > "$P/migrations/env.py"

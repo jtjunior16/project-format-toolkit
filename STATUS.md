@@ -2,10 +2,11 @@
 _Last saved: 2026-12-04 · Updated in every PR and by /project-format-toolkit:save-state._
 
 ## Where things stand
-- Plugin is at v1.7.0 (PR #9). Every PR now updates STATUS.md before it's opened, written as it will read after the merge. CI fails a PR that doesn't touch STATUS.md unless it has the `skip-status` label. `/save-state` on a clean main no longer opens a PR when STATUS.md is already current.
+- Plugin is at v1.7.1 (PR #10): `scaffold.py sync` (and so `/project-format-toolkit:sync-rules`) refuses to run on the plugin's own repo and refuses to downgrade a project whose rules are newer than the installed plugin. The skill runs `sync --preflight` first and stops on `REFUSED`. The installed plugin on this machine is 1.7.0 (updated 2026-12-04); update again to get 1.7.1.
+- v1.7.0 (PR #9): every PR now updates STATUS.md before it's opened, written as it will read after the merge. CI fails a PR that doesn't touch STATUS.md unless it has the `skip-status` label. `/save-state` on a clean main no longer opens a PR when STATUS.md is already current.
 - v1.6.3 (PR #8) fixed guard false positives on `.env` text, made the guard track `git switch`/`checkout` through a command, and made scaffold.py write LF on Windows (which also fixed the false `DIFF .claude/settings.json` from sync).
 - v1.6.1 and v1.6.2 (PRs #6, #7) fixed the /build CI-watch race and made the architect check new message text against existing messages.
-- The selftest has 172 checks, all passing.
+- The selftest has 177 checks, all passing.
 
 ## Unfinished work
 - none

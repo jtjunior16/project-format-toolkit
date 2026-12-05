@@ -8,8 +8,15 @@ disable-model-invocation: true
 
 Copied files don't update themselves when the plugin updates (live vs. copied). This skill brings them up to date in a reviewable way.
 
+0. **Check that syncing is safe here, before anything else:**
+   ```bash
+   uv run --no-project python "${CLAUDE_SKILL_DIR}/../project-starter/scripts/scaffold.py" sync --target . --preflight
+   ```
+   If it prints `REFUSED sync: …`, **stop**. Relay the reason to the user, and don't branch, copy files by hand or work around it. It refuses in two cases:
+   - the project-format-toolkit source repo, whose templates are the live rules (there are no copies to sync)
+   - a project whose rules are newer than the installed plugin, because syncing would downgrade it (the user updates the plugin and reloads first)
 1. Check for a clean working tree with `git status --short`. If there are uncommitted changes, ask the user to commit them to their branch first, so the sync is its own diff. Then branch from an up-to-date main: `git switch main && git pull --ff-only && git switch -c chore/sync-rules-v<version>`.
-2. Show the version change: the first line of `.claude/universal-rules.md` vs. the first line of `${CLAUDE_SKILL_DIR}/../project-starter/templates/universal-rules.md`.
+2. Show the version change: the first line of `.claude/universal-rules.md` vs. the first line of `${CLAUDE_SKILL_DIR}/../project-starter/templates/universal-rules.md`. If the versions are equal, say so: the sync may still refresh the hook scripts.
 3. Run:
    ```bash
    uv run --no-project python "${CLAUDE_SKILL_DIR}/../project-starter/scripts/scaffold.py" sync --target .
