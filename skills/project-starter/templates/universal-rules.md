@@ -1,4 +1,4 @@
-<!-- universal-rules v1.5 · 2026-12-04 · source: project-format-toolkit plugin, skills/project-starter/templates/universal-rules.md -->
+<!-- universal-rules v1.6 · 2026-12-04 · source: project-format-toolkit plugin, skills/project-starter/templates/universal-rules.md -->
 # Universal rules
 
 These rules apply to every project. Each one is tagged with a tier and how it is enforced.
@@ -46,7 +46,7 @@ These rules apply to every project. Each one is tagged with a tier and how it is
 ## 4. Project logs
 - **`docs/decisions.md`:** whenever a decision is made, append (newest first) what was asked, what we chose and why. `[Rule · Judgment]`
 - **`docs/journal.md`:** append (newest first) as work happens. `[Rule · Judgment]`
-- **`STATUS.md`:** overwrite at shutdown with current state, next steps and open questions. CLAUDE.md imports it. `[Rule · Both: /save-state + SessionStart staleness warning]`
+- **`STATUS.md`:** overwrite at shutdown with current state, next steps and open questions. CLAUDE.md imports it. `[Rule · Both: /save-state + SessionStart warning when commits were made after the last save or the save is more than 7 days old]`
 - **`STATUS.md` and the logs travel with the work:** commit them on the current branch so they land with its PR. With no branch in progress, use `docs/save-state-<date>`. `[Rule · Judgment]`
 - **Out-of-scope bugs: fix them now, in sequence.** Announce the bug in one line. Commit WIP on the current branch, branch `fix/<bug>` from main, fix it, PR, merge, then switch back and rebase the current branch onto main. Mention the fix in the summary. `[Rule · Judgment]`
 

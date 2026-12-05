@@ -2,18 +2,19 @@
 _Last saved: 2026-12-04 · Overwritten by /project-format-toolkit:save-state at the end of each session._
 
 ## Where things stand
-- Plugin at v1.5.0 with an agent team: architect (plans, read-only), coder, test-writer, designer, scribe (each writes only its assigned paths), pr-reviewer and security-scanner (read-only).
-- `/project-format-toolkit:build` orchestrates them for one change: plan → user's OK → parallel build → review with at most 2 fix rounds → PR → scribe → CI → squash-merge. It stops and asks on any blocker.
-- Agents and `/toolkit`/`/start` find the rules in `.claude/universal-rules.md` or, in this repo, the live template.
-- The selftest checks agent frontmatter, least privilege (allowed paths for writers, no Agent tool), scribe/save-state format agreement, and /build's safety stops.
+- Plugin is at v1.6.0 once PR #5 merges (main is v1.5.0 until then). The session-start hook now warns when STATUS.md is more than 7 days old, using its `_Last saved:` line, then the last git commit to it.
+- `/project-format-toolkit:build` has now run once end to end (plan, approval, parallel build, review, fix round, PR, scribe) and worked as designed.
+- The agent team: architect (read-only), coder, test-writer, designer, scribe (each writes only its assigned paths), pr-reviewer and security-scanner (read-only).
+- The selftest has 128 checks, all passing, covering agent frontmatter, least privilege, scribe/save-state format agreement, /build's safety stops and the new stale warning.
 
 ## Unfinished work
-none
+- PR #5 (https://github.com/jtjunior16/project-format-toolkit/pull/5), branch `feat/stale-status-warning`: awaiting CI and squash-merge. Nothing else is left on it.
 
 ## Next steps
-1. Try `/project-format-toolkit:build` on a small real change in this repo or a scaffolded project, and tune the agent prompts from what happens.
-2. Add `.claude/settings.json` (Claude hooks for guard + session start, permissions, no attribution). Claude isn't allowed to write its own settings, so the user adds it. Until then the Claude guard doesn't run here, including for subagents' Bash.
-3. Projects scaffolded before v1.2.0: run `/project-format-toolkit:sync-rules`, and add the `no-commit-to-branch` hook, the CI PR-title step and the `setup-uv@v10.3.3` pin by hand.
+1. After PR #5 merges: `git switch main && git pull --ff-only`.
+2. Tune the architect prompt so plans check new message text against existing messages (the stale warning's test phrase clashed with the commits-since warning).
+3. Add `.claude/settings.json` (Claude hooks for guard + session start, permissions, no attribution). Claude isn't allowed to write its own settings, so the user adds it. Until then the Claude guard doesn't run here, including for subagents' Bash.
+4. Projects scaffolded before v1.2.0: run `/project-format-toolkit:sync-rules`, and add the `no-commit-to-branch` hook, the CI PR-title step and the `setup-uv@v10.3.3` pin by hand.
 
 ## Open questions
 - coder, test-writer and scribe have Bash, which frontmatter can't limit by path; only their prompts keep them to checks and read-only git. Is a guard hook rule for subagents worth adding?
