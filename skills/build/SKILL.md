@@ -62,7 +62,10 @@ Body: the project's PR template (B Standard: What · Why · How tested · Risks 
 Dispatch `project-format-toolkit:scribe` with the approved plan, every agent's report, every decision made during the run (including the user's answers in steps 2 and any stops), the branch and the PR URL. Then commit its changes as `docs: record <topic> in project logs` and push to the same branch.
 
 ## 9. CI and merge (universal-rules §3)
+The scribe's push in step 8 starts a new CI run, and GitHub can take a few seconds to register it. Watching too early reports the *previous* run's result, and the merge is then refused while the required check is still pending. So wait until a run exists for the commit you just pushed, then watch:
 ```bash
+sha=$(git rev-parse HEAD)
+until gh run list --commit "$sha" --json databaseId -q '.[0].databaseId' | grep -q .; do sleep 5; done
 gh pr checks --watch
 gh pr merge --squash --delete-branch
 git switch main && git pull --ff-only

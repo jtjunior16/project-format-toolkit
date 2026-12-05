@@ -1,6 +1,11 @@
 # Decisions
 _Newest first. One entry per decision: what was asked, what we chose, why. Never edit old entries. Add a new one that supersedes them._
 
+## 2026-12-04: /build waits for the new CI run before watching it
+Asked: In the first /build run, `gh pr checks --watch` right after the scribe's push reported the previous run's pass, and the merge was refused because the required check was still pending. How should step 9 wait?
+Chose: record `git rev-parse HEAD`, poll `gh run list --commit <sha>` every 5 seconds until a run exists, then `gh pr checks --watch`. Patch bump to 1.6.1; universal-rules is unchanged, so its v1.6 line stays.
+Why: `gh pr checks` has no way to name the commit it should wait for, and `gh run list --commit` does. A fixed sleep would either waste time or still race. Branch protection already prevented a bad merge; this stops the false "CI passed" and the failed merge attempt.
+
 ## 2026-12-04: STATUS.md's age comes from its `_Last saved:` line, then git, never file mtime
 Asked: How is STATUS.md's age measured for the stale warning?
 Chose: the date in the first `_Last saved: YYYY-MM-DD` line (a trailing time is fine); if absent, the date of the last git commit that touched STATUS.md. File modification time is never used.
