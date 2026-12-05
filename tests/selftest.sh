@@ -103,6 +103,14 @@ for a in architect coder test-writer designer pr-reviewer security-scanner scrib
 done
 [[ -z $undispatched ]] && ok "build dispatches every agent" || bad "build never dispatches:$undispatched"
 grep -q '/project-format-toolkit:build' "$KIT/skills/project-starter/templates/universal-rules.md" && ok "§7 lists /build" || bad "§7 missing /build"
+RULES="$KIT/skills/project-starter/templates/universal-rules.md"
+grep -qF '**Every PR updates `STATUS.md`**' "$RULES" && grep -qF 'Overwrite it in every PR, before opening the PR' "$RULES" \
+  && ok "rules: every PR updates STATUS.md" || bad "rules: STATUS-in-every-PR rule missing"
+grep -qF 'Does the PR update `STATUS.md`' "$KIT/agents/pr-reviewer.md" && ok "pr-reviewer checks STATUS.md in PRs" || bad "pr-reviewer STATUS check missing"
+grep -qF "Don't open a PR just to bump the date" "$KIT/skills/save-state/SKILL.md" && ok "save-state skips PR when STATUS is current" || bad "save-state STATUS-current skip missing"
+for f in agents/scribe.md skills/save-state/SKILL.md skills/project-starter/templates/STATUS.md.tmpl; do
+  grep -qF 'Updated in every PR and by /project-format-toolkit:save-state.' "$KIT/$f" && ok "status line: $f" || bad "status line outdated: $f"
+done
 
 kit_v=$("$PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$KIT/.claude-plugin/plugin.json")
 rules_v=$(head -1 "$KIT/skills/project-starter/templates/universal-rules.md" | sed -n 's/.*universal-rules v\([0-9.]*\).*/\1/p')
@@ -123,6 +131,19 @@ done; ok "all expected files present"
 grep -q "Data impact" "$P/.github/pull_request_template.md" && ok "PR template C used" || bad "PR template"
 grep -q "services:" "$P/.github/workflows/ci.yml" && ok "CI has postgres service" || bad "CI postgres"
 grep -q "pull_request.title" "$P/.github/workflows/ci.yml" && ok "CI checks PR title" || bad "CI PR title check"
+gate=$(grep -m1 'grep -qx STATUS.md' "$P/.github/workflows/ci.yml" | sed 's/^ *//')
+kit_gate=$(grep -m1 'grep -qx STATUS.md' "$KIT/.github/workflows/ci.yml" | sed 's/^ *//')
+[[ -n $gate && $gate == "$kit_gate" ]] && ok "CI STATUS.md gate in project and plugin CI" || bad "CI STATUS.md gate missing or differs"
+grep -q "skip-status" "$P/.github/workflows/ci.yml" && grep -q "labeled, unlabeled" "$P/.github/workflows/ci.yml" \
+  && ok "CI STATUS gate: skip-status label re-runs" || bad "CI STATUS gate label handling"
+G="$TMP/gate"; mkdir -p "$G"; git -C "$G" init -q -b main
+gc() { git -C "$G" -c user.email=t@t -c user.name=t commit -qm "$1" --no-verify; }
+echo a > "$G/a.txt"; echo s > "$G/STATUS.md"; git -C "$G" add -A; gc "chore: base"
+base=$(git -C "$G" rev-parse HEAD)
+echo b >> "$G/a.txt"; git -C "$G" add -A; gc "feat: no status"
+(cd "$G" && BASE=$base bash -c "$gate") >/dev/null 2>&1 && bad "CI STATUS gate passed a PR without STATUS.md" || ok "CI STATUS gate fails a PR without STATUS.md"
+echo t >> "$G/STATUS.md"; git -C "$G" add -A; gc "docs: status"
+(cd "$G" && BASE=$base bash -c "$gate") >/dev/null 2>&1 && ok "CI STATUS gate passes a PR that updates STATUS.md" || bad "CI STATUS gate failed a PR with STATUS.md"
 grep -q "no-commit-to-branch" "$P/.pre-commit-config.yaml" && ok "git hook blocks commits to main" || bad "no-commit-to-branch missing"
 ! grep -q '>>>' "$P/.github/workflows/ci.yml" && ok "CI markers stripped" || bad "CI markers left"
 "$PY" -c "import yaml,sys; [yaml.safe_load(open(f)) for f in sys.argv[1:]]" \

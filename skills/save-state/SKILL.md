@@ -1,6 +1,6 @@
 ---
 name: save-state
-description: End-of-session shutdown for a project-format-toolkit-scaffolded project. Commits finished work, handles unfinished work, overwrites STATUS.md, appends to the journal, pushes. Use when the user says "save state", "I have to go", "shutdown", "wrap up", or runs /project-format-toolkit:save-state.
+description: End-of-session shutdown for a project-format-toolkit-scaffolded project. Commits finished work, handles unfinished work, rewrites STATUS.md if it changed since the last PR, appends to the journal, pushes. Use when the user says "save state", "I have to go", "shutdown", "wrap up", or runs /project-format-toolkit:save-state.
 ---
 
 # /project-format-toolkit:save-state
@@ -10,7 +10,7 @@ The user is leaving. Save everything to GitHub so the next session, on any machi
 Everything here is committed to a **branch**, never to main (universal-rules §2). Work out which branch first:
 - **On a work branch** (`git branch --show-current` isn't main): stay on it. The logs land with that branch's PR.
 - **On main with uncommitted changes:** they belong to a change that never got a branch. Move them onto one with `git switch -c <type>/<topic>` (uncommitted changes come along).
-- **On main and clean:** for the logs only, `git switch -c docs/save-state-<YYYY-MM-DD>`.
+- **On main and clean:** every PR already updated STATUS.md (universal-rules §4), so it's usually current. Read it. If it still matches reality (where things stand, next steps, open questions), there's nothing to save: skip to step 6 and say `STATUS.md already current`. **Don't open a PR just to bump the date.** Only if something changed since the last merge (a new next step, an open question, a decision), `git switch -c docs/save-state-<YYYY-MM-DD>` for the logs.
 
 ## 1. Finished work → proper commits
 For each finished logical change that isn't committed yet, make one Conventional Commit (universal-rules §1). Don't bundle unrelated changes. If a change belongs on a different branch, commit it there.
@@ -26,11 +26,11 @@ gh pr view >/dev/null 2>&1 || gh pr create --draft --fill   # draft PR, so the w
 The WIP commit disappears when the PR is squash-merged. If there's no unfinished work, skip this step.
 
 ## 3. Overwrite STATUS.md
-STATUS.md is a snapshot, so replace the whole file. Don't append. (The `scribe` agent writes the same formats for STATUS.md, the journal and decisions. If you change a format here, change it in `agents/scribe.md` too; the selftest checks they match.)
+STATUS.md is a snapshot, so replace the whole file. Don't append. On a work branch, write it as it will read once that branch's PR merges, since it lands on main with the PR. (The `scribe` agent writes the same formats for STATUS.md, the journal and decisions. If you change a format here, change it in `agents/scribe.md` too; the selftest checks they match.)
 
 ```markdown
 # Status
-_Last saved: <YYYY-MM-DD HH:MM> · Overwritten by /project-format-toolkit:save-state at the end of each session._
+_Last saved: <YYYY-MM-DD HH:MM> · Updated in every PR and by /project-format-toolkit:save-state._
 
 ## Where things stand
 <2–4 bullets: what works now, what changed this session>

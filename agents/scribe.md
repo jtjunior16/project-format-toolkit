@@ -32,10 +32,10 @@ Why: <the reason, including the alternatives that lost>
 
 **docs/journal.md:** add one dated entry at the **top** (or add bullets to today's entry if it exists): 3–6 bullets on what was done, what was learned, what surprised us. Name the branch or PR.
 
-**STATUS.md:** it's a snapshot, so replace the whole file:
+**STATUS.md:** it's a snapshot, so replace the whole file. It merges with this PR, so write it as it will read once the PR is merged (e.g. "v1.4 shipped (#12)", not "awaiting CI"):
 ```markdown
 # Status
-_Last saved: <YYYY-MM-DD HH:MM> · Overwritten by /project-format-toolkit:save-state at the end of each session._
+_Last saved: <YYYY-MM-DD HH:MM> · Updated in every PR and by /project-format-toolkit:save-state._
 
 ## Where things stand
 <2–4 bullets: what works now, what changed this session>

@@ -1,21 +1,20 @@
 # Status
-_Last saved: 2026-12-04 · Overwritten by /project-format-toolkit:save-state at the end of each session._
+_Last saved: 2026-12-04 · Updated in every PR and by /project-format-toolkit:save-state._
 
 ## Where things stand
-- Plugin is at v1.6.0 once PR #5 merges (main is v1.5.0 until then). The session-start hook now warns when STATUS.md is more than 7 days old, using its `_Last saved:` line, then the last git commit to it.
-- `/project-format-toolkit:build` has now run once end to end (plan, approval, parallel build, review, fix round, PR, scribe) and worked as designed.
-- The agent team: architect (read-only), coder, test-writer, designer, scribe (each writes only its assigned paths), pr-reviewer and security-scanner (read-only).
-- The selftest has 128 checks, all passing, covering agent frontmatter, least privilege, scribe/save-state format agreement, /build's safety stops and the new stale warning.
+- Plugin is at v1.7.0 (PR #9). Every PR now updates STATUS.md before it's opened, written as it will read after the merge. CI fails a PR that doesn't touch STATUS.md unless it has the `skip-status` label. `/save-state` on a clean main no longer opens a PR when STATUS.md is already current.
+- v1.6.3 (PR #8) fixed guard false positives on `.env` text, made the guard track `git switch`/`checkout` through a command, and made scaffold.py write LF on Windows (which also fixed the false `DIFF .claude/settings.json` from sync).
+- v1.6.1 and v1.6.2 (PRs #6, #7) fixed the /build CI-watch race and made the architect check new message text against existing messages.
+- The selftest has 172 checks, all passing.
 
 ## Unfinished work
-- PR #5 (https://github.com/jtjunior16/project-format-toolkit/pull/5), branch `feat/stale-status-warning`: awaiting CI and squash-merge. Nothing else is left on it.
+- none
 
 ## Next steps
-1. After PR #5 merges: `git switch main && git pull --ff-only`.
-2. Tune the architect prompt so plans check new message text against existing messages (the stale warning's test phrase clashed with the commits-since warning).
-3. Add `.claude/settings.json` (Claude hooks for guard + session start, permissions, no attribution). Claude isn't allowed to write its own settings, so the user adds it. Until then the Claude guard doesn't run here, including for subagents' Bash.
-4. Projects scaffolded before v1.2.0: run `/project-format-toolkit:sync-rules`, and add the `no-commit-to-branch` hook, the CI PR-title step and the `setup-uv@v10.3.3` pin by hand.
+1. Existing projects: run `/project-format-toolkit:sync-rules` to get the v1.7 rules and the v1.6.3 guard, then add the STATUS.md step and `labeled, unlabeled` PR types to `.github/workflows/ci.yml` by hand (ci.yml isn't synced; copy from `skills/project-starter/templates/github/workflows/ci.yml.tmpl`), and create the `skip-status` label (`gh label create skip-status`).
+2. Add `.claude/settings.json` (Claude hooks for guard + session start, permissions, no attribution). Claude isn't allowed to write its own settings, so the user adds it. Until then the Claude guard doesn't run here, including for subagents' Bash.
+3. Projects scaffolded before v1.2.0: also add the `no-commit-to-branch` hook, the CI PR-title step and the `setup-uv@v10.3.3` pin by hand.
 
 ## Open questions
 - coder, test-writer and scribe have Bash, which frontmatter can't limit by path; only their prompts keep them to checks and read-only git. Is a guard hook rule for subagents worth adding?
-- Commits made in GitHub's web editor go straight to main unless they're made through a PR. Branch protection now requires a PR, so the web editor offers "create a new branch" instead.
+- Should `sync-rules` also offer to patch the CI workflow (PR-title and STATUS.md steps), so step 1 above stops being manual?
