@@ -196,6 +196,42 @@ echo "$out" | grep -q "STRIPE_API_KEY" && ok "reports blank .env key by name" ||
 ! echo "$out" | grep -q "s3cret" && ok "no secret values in context" || bad "secret leaked to context"
 (cd "$P" && echo x > a.txt && git add a.txt && git -c user.email=t@t -c user.name=t commit -qm "feat: a" --no-verify)
 (cd "$P" && CLAUDE_PROJECT_DIR="$P" "$PY" .claude/hooks/session_start.py) | grep -q "since STATUS.md" && ok "warns: unsaved session" || bad "stale STATUS warning"
+# STATUS.md age warning (>7 days). Edit the working-tree STATUS.md only, restore from git after.
+git -C "$P" ls-files --error-unmatch STATUS.md >/dev/null 2>&1 && ok "STATUS.md is committed in scaffold" || bad "STATUS.md not committed in scaffold"
+daysago() { "$PY" -c 'import datetime as d,sys; print(d.date.today() + d.timedelta(days=int(sys.argv[1])))' "$((-$1))" | tr -d '\r'; }
+age_run() { # age_run <first-line-of-STATUS.md>; prints hook output, restores STATUS.md
+  printf '%s\n\n## Where things stand\n- test\n' "$1" > "$P/STATUS.md"
+  (cd "$P" && CLAUDE_PROJECT_DIR="$P" "$PY" .claude/hooks/session_start.py; echo "EXIT=$?")
+  git -C "$P" checkout -q -- STATUS.md
+}
+out=$(age_run "_Last saved: 2000-01-01 · Overwritten by save-state.")
+echo "$out" | grep -qE "was last saved [0-9]+ days ago" && echo "$out" | grep -qF "(2000-01-01)" && ok "age warning: very old date" || bad "age warning: very old date"
+echo "$out" | grep "days ago" | grep -q "since STATUS.md" && bad "age message must not contain 'since STATUS.md'" || ok "age message distinct from commits-since warning"
+d8=$(daysago 8)
+out=$(age_run "_Last saved: $d8")
+echo "$out" | grep -q "was last saved 8 days ago" && echo "$out" | grep -qF "($d8)" && ok "age warning: 8 days warns" || bad "age warning: 8 days"
+out=$(age_run "_Last saved: $(daysago 7)")
+echo "$out" | grep -qE "days ago" && bad "exactly 7 days must not warn" || ok "age: exactly 7 days no warning"
+out=$(age_run "_Last saved: $(daysago 0)")
+echo "$out" | grep -qE "days ago" && bad "today must not warn" || ok "age: today no warning"
+out=$(age_run "_Last saved: $d8 14:30")
+echo "$out" | grep -q "8 days ago" && ok "age: trailing time accepted" || bad "age: trailing time"
+out=$(age_run "_Last saved: $(daysago -30)")
+! echo "$out" | grep -qE "days ago" && echo "$out" | grep -q "project-format-toolkit session check" && echo "$out" | grep -q "EXIT=0" && ok "age: future date no warning" || bad "age: future date"
+out=$(age_run "_Last saved: someday")
+! echo "$out" | grep -qE "days ago" && echo "$out" | grep -q "EXIT=0" && ok "age: malformed date, recent commit, no warning" || bad "age: malformed date"
+echo "$out" | grep -q "project-format-toolkit session check" && ok "age: hook still prints header" || bad "age: header missing"
+# git fallback: no date line, STATUS.md last committed in 2000
+mkdir -p "$TMP/stale" && git -C "$TMP/stale" init -q -b main
+printf '# Status\n\nno date line here\n' > "$TMP/stale/STATUS.md"
+(cd "$TMP/stale" && git add STATUS.md && GIT_COMMITTER_DATE="2000-01-01T12:00:00" GIT_AUTHOR_DATE="2000-01-01T12:00:00" git -c user.email=t@t -c user.name=t commit -qm "docs: status" --no-verify)
+out=$(cd "$TMP/stale" && CLAUDE_PROJECT_DIR="$TMP/stale" "$PY" "$P/.claude/hooks/session_start.py")
+echo "$out" | grep -qE "was last saved [0-9]+ days ago" && echo "$out" | grep -qF "(2000-01-01)" && ok "age: falls back to git date of STATUS.md" || bad "age: git fallback"
+# neither date line nor commit
+mkdir -p "$TMP/fresh" && git -C "$TMP/fresh" init -q -b main
+printf '# Status\n\nno date\n' > "$TMP/fresh/STATUS.md"
+out=$(cd "$TMP/fresh" && CLAUDE_PROJECT_DIR="$TMP/fresh" "$PY" "$P/.claude/hooks/session_start.py"; echo "EXIT=$?")
+! echo "$out" | grep -qE "days ago" && echo "$out" | grep -q "EXIT=0" && ok "age: no date and never committed, no warning, exit 0" || bad "age: no date source"
 
 echo "== main changes only through PRs"
 expect 2 "commit on main blocked"        "$(bash_json 'git commit -m "feat: x"')"

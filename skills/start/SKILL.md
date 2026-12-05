@@ -28,7 +28,7 @@ Use this format, and keep it to one screen:
 🕘 Since last save: <N commits / "nothing new"> <list if ≤5>
 🔧 Checks: .venv <✓ / created> · Postgres <✓/✗/n/a> · tests <✓/✗> · git hooks <✓/✗> · .env <✓ / blank: KEY1, KEY2>
 🌿 Branch: <current branch> · open PRs: <none / #N title (draft?), …>
-⚠️  <any warnings: unsaved last session, uncommitted changes on main, stash present, failing tests>
+⚠️  <any warnings: unsaved last session, STATUS.md more than 7 days old, uncommitted changes on main, stash present, failing tests>
 ```
 
 Then print the command list from §7 of `.claude/universal-rules.md`, or `skills/project-starter/templates/universal-rules.md` if that doesn't exist (the same output as `/project-format-toolkit:toolkit`).
