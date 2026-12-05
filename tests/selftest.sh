@@ -92,6 +92,8 @@ grep -q "wait for the user's OK" "$BUILD" && ok "build stops for plan approval" 
 grep -q "at most 2 rounds" "$BUILD" && ok "build caps fix rounds at 2" || bad "build lost its fix-round cap"
 awk '/^## 9\./{f=1} f&&/gh run list --commit/{r=1} f&&/gh pr checks --watch/{print (r?"ok":"early"); exit}' "$BUILD" | grep -q ok \
   && ok "build waits for the latest commit's CI run before watching" || bad "build watches CI before the new run exists"
+grep -q "New text must not overlap existing messages" "$KIT/agents/architect.md" \
+  && ok "architect checks new text against existing messages" || bad "architect lost its message-overlap check"
 grep -q "Stop and ask the user whenever any agent reports" "$BUILD" && ok "build stops on blockers" || bad "build lost its blocker stop"
 undispatched=""
 for a in architect coder test-writer designer pr-reviewer security-scanner scribe; do
