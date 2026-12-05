@@ -1,6 +1,36 @@
 # Decisions
 _Newest first. One entry per decision: what was asked, what we chose, why. Never edit old entries. Add a new one that supersedes them._
 
+## 2026-12-04: STATUS.md's age comes from its `_Last saved:` line, then git, never file mtime
+Asked: How is STATUS.md's age measured for the stale warning?
+Chose: the date in the first `_Last saved: YYYY-MM-DD` line (a trailing time is fine); if absent, the date of the last git commit that touched STATUS.md. File modification time is never used.
+Why: the line is what save-state and the scribe write, and it survives clones. Git covers files without the line. mtime resets on clone or checkout, so it would give false results.
+
+## 2026-12-04: No date found means no stale warning
+Asked: What if neither the `_Last saved:` line nor git history gives a date?
+Chose: skip the age warning silently.
+Why: the hook only warns and never blocks, a missing STATUS.md already has its own warning, and a false "stale" is worse than no warning.
+
+## 2026-12-04: The 7-day limit is a constant, not a setting
+Asked: Should the stale threshold be configurable?
+Chose: a `STALE_DAYS` constant in `session_start.py`.
+Why: `session_start.py` is a SYNCED file that projects must not edit, and this repo has no config.yaml. Add a setting later if someone asks.
+
+## 2026-12-04: Stale means strictly more than 7 days; future dates never warn
+Asked: Where exactly is the cutoff, and what about dates ahead of today?
+Chose: warn only when age is greater than 7 days. A date in the future never warns.
+Why: this matches "more than 7 days", and clock skew between machines shouldn't trigger a warning.
+
+## 2026-12-04: Fixed the reviewers' Python 3.10 should-fix inside this PR
+Asked: pr-reviewer and security-scanner both flagged the `date | None` annotation, which crashes on Python 3.9 and older. Should-fix items don't block, so fix it here or leave it?
+Chose: fix it in PR #5 by adding `from __future__ import annotations` to `session_start.py`.
+Why: the hook runs under whatever interpreter `uv run --no-project` finds, and a crash would lose every session check, not just the new one. The fix is one line.
+
+## 2026-12-04: Minor version bump to 1.6.0 for the stale-STATUS warning
+Asked: What version does this change get?
+Chose: `plugin.json` 1.6.0 and universal-rules v1.6.
+Why: users will see a new warning, so it is a feature (minor), not a fix. The selftest requires major.minor to match.
+
 ## 2026-12-04: /build sends must-fix findings to the file's owner
 Asked: The spec said must-fix review findings go back to the coder, max 2 rounds.
 Chose: each finding goes to the agent that owns the file in the plan (coder for source, test-writer for tests, designer for `docs/design/`), still capped at 2 rounds, after which /build stops and reports. A finding on a file nobody owns stops the run.

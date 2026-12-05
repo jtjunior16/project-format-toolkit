@@ -2,6 +2,11 @@
 _Newest first. Short entries as work happens: what was done, what was learned, what surprised us._
 
 ## 2026-12-04
+- Updated the installed plugin from 1.2.0 to 1.5.0 (`claude plugin marketplace update jt-plugins`, then `claude plugin update project-format-toolkit@jt-plugins`, then reload), and used it for the first real `/project-format-toolkit:build` run: the stale-STATUS warning (v1.6.0, branch `feat/stale-status-warning`, PR #5).
+- What worked: the stop for plan approval; coder and test-writer working in parallel on one branch with no file conflicts; the tests, written from the plan and not the code, caught a phrase clash.
+- Lesson: the architect's interface told the tests to match "STATUS.md was last saved", which the existing commits-since warning also contains. Architect plans should check new message text against existing messages.
+- pr-reviewer and security-scanner each independently found that the `date | None` annotation would crash the hook on Python 3.9 or older. Fixed in round 1 with `from __future__ import annotations`. Selftest 128 passed, 0 failed.
+- Left as noted risks in the PR: the silent `except Exception` is deliberate, and there is no test for non-UTF-8 bytes in STATUS.md.
 - Added the `/project-format-toolkit:build` orchestrator skill (v1.5.0), the last PR of the agent-team revamp. All three PRs (#2, #3, this one) went branch → PR → squash-merge per §2–3.
 - The selftest now checks that every `project-format-toolkit:<name>` reference resolves to a real agent or skill, and that /build keeps its approval stop, blocker stop and 2-round cap.
 - Added the designer and scribe agents (v1.4.0), PR 2 of the agent-team revamp. Next: the `/build` orchestrator skill.
