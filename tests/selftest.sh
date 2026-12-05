@@ -26,6 +26,8 @@ expect() { # expect <0|2> <description> <json>
   [[ $got == "$want" ]] && ok "$desc" || bad "$desc (exit $got, want $want)"
 }
 bash_json() { "$PY" -c 'import json,sys; print(json.dumps({"tool_name":"Bash","tool_input":{"command":sys.argv[1]},"cwd":sys.argv[2]}))' "$1" "$P"; }
+has_cr() { # lists files under $1 (a file or a dir, .git skipped) that contain a CR byte
+  "$PY" -c 'import pathlib,sys; r=pathlib.Path(sys.argv[1]); fs=[r] if r.is_file() else [f for f in r.rglob("*") if f.is_file() and ".git" not in f.parts]; print(" ".join(str(f) for f in fs if b"\r" in f.read_bytes()))' "$1" | tr -d '\r'; }
 file_json() { "$PY" -c 'import json,sys; print(json.dumps({"tool_name":sys.argv[1],"tool_input":{"file_path":sys.argv[2]},"cwd":sys.argv[3]}))' "$1" "$2" "$P"; }
 
 echo "== Manifests"
@@ -127,6 +129,7 @@ grep -q "no-commit-to-branch" "$P/.pre-commit-config.yaml" && ok "git hook block
   "$P/.github/workflows/ci.yml" "$P/docker-compose.yml" "$P/.pre-commit-config.yaml" "$P/config.yaml" 2>/dev/null \
   && ok "YAML parses" || echo "  - YAML check skipped (no PyYAML)"
 "$PY" "$SCAFFOLD" new --target "$P" --name x --purpose y | grep -q SKIP && ok "never overwrites" || bad "overwrote files"
+crlf=$(has_cr "$P"); [[ -z $crlf ]] && ok "scaffolded files use LF line endings" || bad "CRLF in: $crlf"
 
 echo "== Scaffold (files only, template B, issues on)"
 Q="$TMP/files"; mkdir -p "$Q"
@@ -149,6 +152,24 @@ expect 0 "sync_env.py allowed"          "$(bash_json 'uv run --no-project python
 expect 2 "PowerShell Get-Content .env blocked" "$("$PY" -c 'import json,sys; print(json.dumps({"tool_name":"PowerShell","tool_input":{"command":"Get-Content .env"},"cwd":sys.argv[1]}))' "$P")"
 expect 2 "Windows path .env blocked"   "$(file_json Read 'C:\\proj\\.env')"
 expect 0 "uv --env-file .env allowed"   "$(bash_json 'uv run --env-file .env alembic upgrade head')"
+# .env mentioned only as text (quoted args, comments, heredoc bodies) is data, not a file
+expect 0 "sed with .env in replacement text allowed" "$(bash_json "sed -i 's/^# db url\$/# db url (.env locally, CI env in GitHub Actions)/' migrations/env.py")"
+expect 0 "git check-ignore .env allowed" "$(bash_json 'git check-ignore -q .env && echo ok')"
+expect 0 "git status/ls-files .env allowed" "$(bash_json 'git status --short .env; git ls-files .env')"
+expect 0 "heredoc PR body mentioning .env allowed" "$(bash_json "$(printf 'cat > pr.md <<%sEOF%s\n## What\nAPI keys stay in .env\nEOF\ngh pr create --title "fix: x" --body-file pr.md' "'" "'")")"
+expect 0 "commit message mentioning .env allowed" "$(bash_json 'git commit -m "docs: keep secrets in .env"')"
+expect 0 "comment mentioning .env allowed" "$(bash_json 'ls -a  # check for .env by eye')"
+expect 2 "python heredoc reading .env blocked" "$(bash_json "$(printf "python - <<'EOF'\nprint(open('.env').read())\nEOF")")"
+expect 2 "uv run python -c reading .env blocked" "$(bash_json "uv run --no-project python -c \"print(open('.env').read())\"")"
+expect 2 "bash -c 'cat .env' blocked" "$(bash_json "bash -c 'cat .env'")"
+expect 2 "quoted .env path blocked" "$(bash_json 'cat ".env"')"
+expect 2 "\$(cat .env) in double quotes blocked" "$(bash_json 'echo "$(cat .env)"')"
+expect 2 "\$(cat .env) in unquoted heredoc blocked" "$(bash_json "$(printf 'cat > x.md <<EOF\n$(cat .env)\nEOF')")"
+expect 2 "git ls-files .env piped to cat blocked" "$(bash_json 'git ls-files .env | xargs cat')"
+expect 2 "sed -i on .env blocked" "$(bash_json "sed -i 's/a/b/' .env")"
+expect 2 "redirect into .env blocked" "$(bash_json 'echo "X=1" > .env')"
+expect 2 "source .env blocked" "$(bash_json 'source .env && env')"
+expect 2 "dot .env blocked" "$(bash_json '. .env')"
 expect 0 "cp template → .env (new)"     "$(bash_json 'cp .env.example .env')"
 touch "$P/.env"
 expect 2 "cp over existing .env blocked" "$(bash_json 'cp .env.example .env')"
@@ -242,15 +263,25 @@ expect 2 "commit on main blocked"        "$(bash_json 'git commit -m "feat: x"')
 expect 2 "git -c … commit on main blocked" "$(bash_json 'git -c user.name=t commit -am "fix: y"')"
 expect 2 "commit after && on main blocked" "$(bash_json 'git add -A && git commit -m "docs: z"')"
 expect 0 "git log on main allowed"       "$(bash_json 'git log --oneline -3')"
+expect 0 "switch -c then commit, starting on main, allowed" "$(bash_json 'git switch -c chore/x && git add a.txt && git commit -m "chore: x"')"
+expect 0 "checkout -b then commit, starting on main, allowed" "$(bash_json 'git checkout -b fix/y; git commit -m "fix: y"')"
+expect 2 "commit before switching away from main blocked" "$(bash_json 'git commit -m "feat: x" && git switch -c feat/x')"
 git -C "$P" update-ref refs/remotes/origin/main HEAD   # main is published now
 expect 2 "push on main blocked"          "$(bash_json 'git push')"
 expect 2 "push origin main blocked"      "$(bash_json 'git push origin main')"
+expect 2 "push origin HEAD on main blocked" "$(bash_json 'git push origin HEAD')"
 expect 0 "delete remote branch allowed"  "$(bash_json 'git push origin --delete feat/old')"
 git -C "$P" switch -q -c feat/churn-by-plan
 expect 0 "commit on feature branch allowed" "$(bash_json 'git commit -m "feat: x"')"
 expect 0 "push feature branch allowed"   "$(bash_json 'git push -u origin HEAD')"
 expect 2 "push branch:main blocked"      "$(bash_json 'git push origin feat/churn-by-plan:main')"
 expect 2 "push HEAD:main blocked"        "$(bash_json 'git push origin HEAD:main')"
+expect 2 "switch main && commit blocked (from a branch)" "$(bash_json 'git switch main && git commit -m x')"
+expect 2 "checkout main && commit blocked (from a branch)" "$(bash_json 'git checkout main && git commit -m x')"
+expect 0 "checkout -- file && commit stays on branch" "$(bash_json 'git checkout -- a.txt && git commit -m "feat: x"')"
+expect 2 "switch main && push blocked (from a branch)" "$(bash_json 'git switch main && git push')"
+expect 2 "push --force blocked (from a branch)" "$(bash_json 'git push --force')"
+expect 0 "branch name inside a heredoc body is not checked" "$(bash_json "$(printf "cat > pr.md <<'EOF'\nrun git checkout -b mybranch\nEOF")")"
 (cd "$P" && CLAUDE_PROJECT_DIR="$P" "$PY" .claude/hooks/session_start.py) | grep -q "Work branch(es) in progress: feat/churn-by-plan"   && ok "session check lists work branches" || bad "work branch listing"
 git -C "$P" switch -q main
 echo change >> "$P/a.txt"
@@ -261,10 +292,18 @@ echo "== sync mode"
 "$PY" "$SCAFFOLD" sync --target "$P" | grep -q "SAME   .claude/universal-rules.md" && ok "unchanged files: SAME" || bad "sync SAME"
 echo "edited" >> "$P/.claude/universal-rules.md"
 "$PY" "$SCAFFOLD" sync --target "$P" | grep -q "UPDATE .claude/universal-rules.md" && ok "edited copy restored" || bad "sync UPDATE"
+"$PY" "$SCAFFOLD" sync --target "$P" | grep -q "SAME   .claude/settings.json" && ok "settings.json unchanged: SAME" || bad "settings.json SAME"
+"$PY" -c 'import sys; p=sys.argv[1]; d=open(p,"rb").read().replace(b"\n",b"\r\n"); open(p,"wb").write(d)' "$P/.claude/settings.json"
+[[ -n $(has_cr "$P/.claude/settings.json") ]] && "$PY" "$SCAFFOLD" sync --target "$P" | grep -q "SAME   .claude/settings.json" \
+  && ok "CRLF copy of settings.json: SAME" || bad "CRLF settings.json reported DIFF"
+"$PY" -c 'import json,sys; p=sys.argv[1]; d=json.load(open(p)); d["x-test"]=1; json.dump(d,open(p,"w"))' "$P/.claude/settings.json"
+"$PY" "$SCAFFOLD" sync --target "$P" | grep -q "DIFF   .claude/settings.json" && ok "changed settings.json: DIFF" || bad "settings.json DIFF"
+cp "$KIT/skills/project-starter/templates/claude/settings.json" "$P/.claude/settings.json"
 
 echo "== patch-alembic"
-mkdir -p "$P/migrations"; printf 'from alembic import context\nconfig = context.config\n' > "$P/migrations/env.py"
+mkdir -p "$P/migrations"; printf 'from alembic import context\r\nconfig = context.config\r\n' > "$P/migrations/env.py"
 "$PY" "$SCAFFOLD" patch-alembic --target "$P" >/dev/null && grep -q DATABASE_URL "$P/migrations/env.py" && ok "env.py reads DATABASE_URL" || bad "patch"
+[[ -z $(has_cr "$P/migrations/env.py") ]] && ok "patched env.py uses LF" || bad "patched env.py has CRLF"
 "$PY" "$SCAFFOLD" patch-alembic --target "$P" | grep -q SAME && ok "patch is idempotent" || bad "idempotent"
 
 echo; echo "Passed: $pass  Failed: $fail"

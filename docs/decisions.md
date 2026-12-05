@@ -1,6 +1,11 @@
 # Decisions
 _Newest first. One entry per decision: what was asked, what we chose, why. Never edit old entries. Add a new one that supersedes them._
 
+## 2026-12-04: The guard treats quoted text and heredoc bodies as data, unless an interpreter runs them
+Asked: The guard blocked any command containing a `.env` token, including commit messages, sed replacement text and heredoc PR bodies. How narrow should the .env check be, and how should it be tested?
+Chose: scan each command segment, skipping quoted strings, comments and heredoc bodies. Still scan them when the command is an interpreter (python, bash, sh, node, pwsh, powershell, perl, ruby, eval, ssh, also behind `uv run`, `env`, `sudo`, `xargs`), when a string follows `-c`/`-Command`, when a quoted string is a bare .env path, and when it contains command substitution. `git check-ignore`/`status`/`ls-files` are allowed unless piped or redirected. Tests went into `tests/selftest.sh`, not a new pytest suite. Patch bump to 1.6.3.
+Why: treating all quoted text as data (not only text passed to echo/printf/gh/git commit -m) also covers sed scripts and grep patterns, and the interpreter and substitution exceptions keep the real reads blocked. A quoted bare path like `grep ".env" .gitignore` is still blocked, which errs on the safe side. The selftest already drives guard.py through stdin and is the only test suite CI runs.
+
 ## 2026-12-04: The architect checks new message text against existing messages
 Asked: In the first /build run, the architect's plan told tests to match "STATUS.md was last saved", which the existing commits-since warning also contains. How do we stop plans from specifying ambiguous strings?
 Chose: a planning rule in `agents/architect.md`: for any new user-visible text, Grep the existing messages in the same output, pick wording and a test pattern unique to the new message, and state both (plus any message it could be confused with) under Interfaces. The selftest checks the rule stays. Patch bump to 1.6.2; universal-rules unchanged.
