@@ -31,7 +31,7 @@ Use this format, and keep it to one screen:
 ⚠️  <any warnings: unsaved last session, uncommitted changes on main, stash present, failing tests>
 ```
 
-Then print the command list from §7 of `.claude/universal-rules.md` (the same output as `/project-format-toolkit:toolkit`).
+Then print the command list from §7 of `.claude/universal-rules.md`, or `skills/project-starter/templates/universal-rules.md` if that doesn't exist (the same output as `/project-format-toolkit:toolkit`).
 
 ## 3. Resume unfinished work
 - **An open PR or a local work branch exists:** offer to continue it: `git switch <branch>` (or `gh pr checkout <n>`), then `git fetch && git rebase origin/main`. When it's done, finish it per universal-rules §3: mark a draft ready (`gh pr ready`), make sure the PR title is a Conventional Commit, wait for CI, squash-merge, and delete the branch.

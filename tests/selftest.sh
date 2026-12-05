@@ -36,6 +36,36 @@ for s in "$KIT"/skills/*/SKILL.md "$KIT"/agents/*.md; do
   head -1 "$s" | grep -q '^---$' && grep -q '^description: ' "$s" && ok "frontmatter: ${s#$KIT/}" || bad "frontmatter: ${s#$KIT/}"
 done
 
+echo "== Agents (frontmatter, least privilege)"
+fm() { tr -d '\r' < "$1" | awk 'NR==1&&/^---$/{f=1;next} f&&/^---$/{exit} f' | sed -n "s/^$2: *//p" | head -1; }
+allowed_paths() { # bullet lines under "## Allowed paths", up to the next heading
+  tr -d '\r' < "$1" | awk '/^## Allowed paths/{f=1;next} /^## /{f=0} f&&/^- /' | wc -l | tr -d ' '; }
+check_agent() { # prints the first problem with agent file $1, or nothing if it's valid
+  local a=$1 base name tools model
+  base=$(basename "$a" .md); name=$(fm "$a" name); tools=$(fm "$a" tools); model=$(fm "$a" model)
+  [[ -n $name ]] || { echo "no name"; return; }
+  [[ $name == "$base" ]] || { echo "name '$name' != file name '$base'"; return; }
+  [[ -n $(fm "$a" description) ]] || { echo "no description"; return; }
+  [[ -n $tools ]] || { echo "no tools (an agent without tools inherits all of them)"; return; }
+  echo "$tools" | grep -qw Agent && { echo "lists the Agent tool (agents must not spawn agents)"; return; }
+  if [[ -n $model ]] && ! [[ $model =~ ^(sonnet|opus|haiku|fable|inherit|claude-[a-z0-9.-]+)$ ]]; then
+    echo "unknown model '$model'"; return; fi
+  if echo "$tools" | grep -qwE 'Write|Edit' && [[ $(allowed_paths "$a") == 0 ]]; then
+    echo "has Write/Edit but no '## Allowed paths' list"; fi
+}
+for a in "$KIT"/agents/*.md; do
+  why=$(check_agent "$a"); [[ -z $why ]] && ok "agent: ${a#$KIT/}" || bad "agent: ${a#$KIT/}: $why"
+done
+mkdir -p "$TMP/agents"
+printf -- '---\nname: sloppy\ndescription: x\ntools: Read, Write\n---\nBody\n' > "$TMP/agents/sloppy.md"
+[[ $(check_agent "$TMP/agents/sloppy.md") == *"Allowed paths"* ]] && ok "rejects writer without allowed paths" || bad "writer without allowed paths accepted"
+printf -- '---\nname: nester\ndescription: x\ntools: Read, Agent\n---\n' > "$TMP/agents/nester.md"
+[[ $(check_agent "$TMP/agents/nester.md") == *"Agent tool"* ]] && ok "rejects agent that spawns agents" || bad "Agent tool accepted"
+printf -- '---\nname: open\ndescription: x\n---\n' > "$TMP/agents/open.md"
+[[ $(check_agent "$TMP/agents/open.md") == *"no tools"* ]] && ok "rejects agent without tools" || bad "missing tools accepted"
+printf -- '---\nname: odd\ndescription: x\ntools: Read\nmodel: gpt-4\n---\n' > "$TMP/agents/odd.md"
+[[ $(check_agent "$TMP/agents/odd.md") == *"unknown model"* ]] && ok "rejects unknown model" || bad "unknown model accepted"
+
 kit_v=$("$PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$KIT/.claude-plugin/plugin.json")
 rules_v=$(head -1 "$KIT/skills/project-starter/templates/universal-rules.md" | sed -n 's/.*universal-rules v\([0-9.]*\).*/\1/p')
 [[ ${kit_v%.*} == "$rules_v" ]] && ok "versions agree: plugin $kit_v, rules v$rules_v" \

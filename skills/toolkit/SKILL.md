@@ -5,9 +5,9 @@ description: List every project-format-toolkit command, its trigger phrases, and
 
 # /project-format-toolkit:toolkit
 
-Print §7 "Sessions and commands" from `.claude/universal-rules.md` **as written in the file**. It's the single source of truth, so don't paraphrase it or add commands from memory.
+Print §7 "Sessions and commands" from `.claude/universal-rules.md` (or, in the project-format-toolkit plugin repo itself, `skills/project-starter/templates/universal-rules.md`) **as written in the file**. It's the single source of truth, so don't paraphrase it or add commands from memory.
 
-If the project has no `.claude/universal-rules.md` (it's not scaffolded yet), print this instead:
+If neither file exists (the project's not scaffolded yet), print this instead:
 
 ```
 This project isn't set up with project-format-toolkit yet.

@@ -1,4 +1,4 @@
-<!-- universal-rules v1.2 · 2026-11-06 · source: project-format-toolkit plugin, skills/project-starter/templates/universal-rules.md -->
+<!-- universal-rules v1.3 · 2026-12-04 · source: project-format-toolkit plugin, skills/project-starter/templates/universal-rules.md -->
 # Universal rules
 
 These rules apply to every project. Each one is tagged with a tier and how it is enforced.
@@ -81,6 +81,9 @@ Plugin commands are namespaced as `/project-format-toolkit:<name>`. Trigger phra
 | `/project-format-toolkit:sync-rules` | (explicit only) | Updates this file and the copied gate scripts to the installed project-format-toolkit version |
 | `/project-format-toolkit:project-starter` | (explicit only) | Scaffolds a new project (interview, then files, then gates) |
 
-**Agents** (they start cold, report back, and never edit):
+**Agents** (they start cold and report back; review agents never edit, and build agents write only the paths their task assigns):
+- `architect` turns a request into a plan: files with one owner agent each, interfaces, tests needed, risks, branch name and PR title. Read-only. Use before a multi-file change.
+- `coder` implements one task from an approved plan, editing only its assigned files, then runs lint and tests.
+- `test-writer` writes tests from the plan (not from the coder's code), editing only test files.
 - `pr-reviewer` reviews a PR, branch or recent commits against these rules, CLAUDE.md and `docs/decisions.md`. Use it before merging a branch or after a large change.
 - `security-scanner` looks for secrets, PII and unsafe patterns that gates miss. Use it before making a repo public or after adding data files.

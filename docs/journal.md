@@ -1,6 +1,12 @@
 # Journal
 _Newest first. Short entries as work happens: what was done, what was learned, what surprised us._
 
+## 2026-12-04
+- Added the architect, coder and test-writer agents (v1.3.0), the first PR of the agent-team revamp. Next: designer and scribe, then the `/build` orchestrator skill.
+- Surprised us: the docs say subagents can spawn subagents (up to 3 levels), contrary to the plan's assumption. We kept the orchestrator as a skill anyway (see decisions).
+- Found and fixed this: pr-reviewer, security-scanner, `/toolkit` and `/start` only looked for `.claude/universal-rules.md`, so in this repo they missed the rules entirely.
+- The selftest now checks every agent's frontmatter (name matches the file, description, tools, a known model, no Agent tool) and that agents with Write/Edit list their allowed paths, including negative cases.
+
 ## 2026-11-06
 - Switched the conventions to branch → PR → squash-merge (v1.2.0). This change is the first to follow them, on `feat/branch-pr-workflow`.
 - Learned: pre-commit's `no-commit-to-branch` would block a new repo's very first commit, so project-starter now makes that commit before installing the git hooks. The Claude guard allows it by checking for an empty HEAD and a missing `origin/main`.
