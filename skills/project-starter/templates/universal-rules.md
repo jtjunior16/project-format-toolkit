@@ -1,4 +1,4 @@
-<!-- universal-rules v1.7 · 2026-12-04 · source: project-format-toolkit plugin, skills/project-starter/templates/universal-rules.md -->
+<!-- universal-rules v1.8 · 2026-12-18 · source: project-format-toolkit plugin, skills/project-starter/templates/universal-rules.md -->
 # Universal rules
 
 These rules apply to every project. Each one is tagged with a tier and how it is enforced.
@@ -26,6 +26,7 @@ These rules apply to every project. Each one is tagged with a tier and how it is
 
 ## 2. Branching
 - **Every change happens on a branch, and reaches main only through a PR** (§3). Never commit or push directly to main. The only exception is the very first scaffold commit in an empty repo. `[Rule · Gate: Claude hook + pre-commit no-commit-to-branch + GitHub branch protection where the plan allows it]`
+- **Repo visibility: public | private (default: private).** Recorded in CLAUDE.md under "Project specifics". A private repo on GitHub's free plan can't use branch protection, so its main is guarded by the Claude hook and the `no-commit-to-branch` git hook only. Those block Claude and anyone with the hooks installed, but not a push from a clone without them. `[Project specific]`
 - **Announce the plan before starting a change:** the branch name, the files to touch, and what will change in each. Wait for the user's OK, then create the branch from an up-to-date main (`git switch main && git pull --ff-only && git switch -c <branch>`). `[Rule · Judgment]`
 - **One branch per logical change.** Branches are cheap, so make another one rather than mixing unrelated work. `[Rule · Judgment]`
 - **Branch names:** `type/short-kebab-description`, using the commit types (e.g. `feat/login-page`). `[Rule · Gate: Claude hook]`

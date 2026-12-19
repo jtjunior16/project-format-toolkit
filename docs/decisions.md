@@ -1,6 +1,14 @@
 # Decisions
 _Newest first. One entry per decision: what was asked, what we chose, why. Never edit old entries. Add a new one that supersedes them._
 
+## 2026-12-18: Repo visibility is a project-specific setting, private by default
+Asked: Add a private-repo mode. Private repos on GitHub's free plan can't use branch protection, so the protection step fails with a 403.
+Chose:
+- universal-rules §2 (v1.8): `Repo visibility: public | private (default: private)`, a project-specific line recorded in CLAUDE.md. In a private repo, main is guarded by the Claude hook and `no-commit-to-branch` only.
+- project-starter asks visibility in the interview, passes `--visibility` to scaffold.py, creates the repo with that visibility, and **skips** the protection step for private repos instead of trying it. scaffold.py writes the gap and the ~2,000 CI-minutes note into STATUS.md's open questions, so it's recorded once, in the first commit, with no follow-up `docs/` PR.
+- `/start` checks protection only on public repos. A missing visibility line means private. Minor bump to 1.8.0.
+Why: most new projects are private (client or business work), and a step that's known to fail adds noise and a "note the gap through a docs/ PR" chore. Defaulting to private is the safer mistake: a repo wrongly marked private only loses a check, while one wrongly marked public would leak code. Treating a missing line as private means existing projects don't get false warnings after updating the plugin. Alternative that lost: try protection and handle the 403 (wasted a step, and the outcome is predictable from visibility).
+
 ## 2026-12-04: Every PR updates STATUS.md, and CI enforces it (supersedes the shutdown-only STATUS rule)
 Asked: Why isn't STATUS.md updated before each PR? A "save state" PR that only refreshes STATUS.md is bloat. Can STATUS be updated as part of every PR?
 Chose:

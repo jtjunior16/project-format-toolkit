@@ -94,6 +94,10 @@ def cmd_new(a: argparse.Namespace) -> None:
     flags = set()
     if a.database == "postgres":
         flags.add("postgres")
+    if a.visibility == "private":
+        flags.add("private")
+    else:
+        flags.add("public")
 
     deploy = a.deploy if a.deploy == "none" else f"{a.deploy}: {a.deploy_where or 'TBD'}"
     values = {
@@ -107,6 +111,12 @@ def cmd_new(a: argparse.Namespace) -> None:
             else "Files only: Parquet (+ DuckDB/pandas). Overrides the Postgres default"
         ),
         "PR_TEMPLATE_LINE": "C Data" if a.pr_template == "C" else "B Standard",
+        "VISIBILITY_LINE": (
+            "private (default): no branch protection on the free plan; main is guarded by the "
+            "Claude hook and no-commit-to-branch"
+            if a.visibility == "private"
+            else "public: GitHub branch protection on main"
+        ),
         "ISSUES_LINE": "on: reference issues in commits" if a.issues == "yes" else "off (default)",
         "WHY": a.why or "Chosen in the setup interview.",
         "DATE": dt.date.today().isoformat(),
@@ -268,6 +278,7 @@ def main() -> None:
     n.add_argument("--deploy", choices=["none", "scheduled", "hosted"], default="none")
     n.add_argument("--deploy-where", default="")
     n.add_argument("--issues", choices=["yes", "no"], default="no")
+    n.add_argument("--visibility", choices=["public", "private"], default="private")
     n.add_argument("--why", default="")
     n.set_defaults(func=cmd_new)
 

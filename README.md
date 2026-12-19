@@ -51,6 +51,17 @@ claude
 > /project-format-toolkit:project-starter
 ```
 
+### Private repos (the default)
+The interview asks whether the repo is **private** (default) or **public**, and records the answer in CLAUDE.md as `Repo visibility:`. project-starter then creates the GitHub repo with `gh repo create --private` (or `--public`).
+
+GitHub's free plan doesn't offer branch protection on private repos, so in private mode:
+- main is guarded by the Claude hook and the `no-commit-to-branch` git hook. Both block direct commits to main, but a clone without the hooks installed could still push to it.
+- project-starter skips the branch-protection step instead of trying it and getting a 403, and records the gap once in STATUS.md's open questions.
+- `/project-format-toolkit:start` shows protection as `n/a (private)` instead of flagging it. On public repos it checks that main is protected and warns if it isn't.
+- CI is limited to about 2,000 free GitHub Actions minutes a month (public repos have no limit).
+
+Projects scaffolded before v1.8 have no visibility line and are treated as private. `/project-format-toolkit:sync-rules` offers to add the line.
+
 ## Develop the project-format-toolkit itself
 This repo follows its own rules (see `CLAUDE.md`). One-time setup after cloning:
 ```bash
