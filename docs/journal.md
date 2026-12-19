@@ -1,6 +1,11 @@
 # Journal
 _Newest first. Short entries as work happens: what was done, what was learned, what surprised us._
 
+## 2026-12-18
+- Added private-repo mode (v1.8.0, `feat/private-repo-mode`). The interview asks the repo's visibility (default private), and CLAUDE.md records it. project-starter creates the repo with `gh repo create --private` and skips branch protection on private repos instead of letting it fail with a 403. Scaffolded STATUS.md notes the gap once, plus the ~2,000 free CI minutes a month. `/start` now checks branch protection on public repos and shows `n/a (private)` on private ones.
+- Found while planning: `/start` never checked branch protection, so "don't flag it for private repos" meant adding the check for public repos first. There's no changelog file: the journal and decisions log serve that purpose.
+- Selftest 185 passed, 0 failed (8 new checks).
+
 ## 2026-12-04
 - `/project-format-toolkit:sync-rules` was run in the plugin's own repo with the installed plugin at 1.5.0. It would have created stale copies of the templates here and downgraded the rules from v1.7 to v1.5, and nothing stopped it. Now `scaffold.py sync` refuses both cases before writing anything, and the skill starts with `sync --preflight` (v1.7.1, `fix/sync-rules-refuse-unsafe-targets`). Putting the checks in the script means they hold even if the skill's steps are skipped. Also updated the installed plugin from 1.5.0 to 1.7.0.
 - STATUS.md is now updated in every PR (v1.7.0, `feat/status-in-every-pr`). PR #8 shipped without a STATUS update because the rules only required one at shutdown, which would have left a save-state PR whose only job was refreshing STATUS.md. CI now fails a PR that doesn't touch STATUS.md (`skip-status` label to skip), pr-reviewer checks STATUS describes the post-merge state, and `/save-state` on a clean main skips the PR when STATUS is current. This PR is the first to follow the rule; its STATUS.md also replaces the one still describing PR #5.

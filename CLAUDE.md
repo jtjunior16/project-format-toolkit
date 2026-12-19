@@ -13,6 +13,7 @@ The rules above are the plugin's **live source**, not a copy: there is no `.clau
 - Tests: `bash tests/selftest.sh` replaces pytest. Lint: `uv run ruff check .` and `uv run ruff format --check .`. CI runs all three, plus gitleaks.
 - PR template: B Standard
 - GitHub Issues: off (default)
+- Repo visibility: public (users install it from GitHub; main has branch protection)
 
 ## Branches, PRs and merging (universal-rules §2–3)
 - **Before starting any change, tell the user** the branch name, the files you'll touch and how each will change, then wait for their OK. The answer to "will you make a new branch?" is always yes.

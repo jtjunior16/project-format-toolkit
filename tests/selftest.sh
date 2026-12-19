@@ -114,6 +114,12 @@ done
 
 kit_v=$("$PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$KIT/.claude-plugin/plugin.json")
 rules_v=$(head -1 "$KIT/skills/project-starter/templates/universal-rules.md" | sed -n 's/.*universal-rules v\([0-9.]*\).*/\1/p')
+grep -qF '**Repo visibility: public | private (default: private).**' "$RULES" && ok "rules: repo visibility line" || bad "rules: repo visibility line missing"
+PS="$KIT/skills/project-starter/SKILL.md"
+grep -qF -- '--visibility <private|public>' "$PS" && grep -qF 'gh repo create <name> --private' "$PS" && grep -qF '**Private repo: skip this step.**' "$PS" \
+  && ok "project-starter: asks visibility, creates --private, skips protection when private" || bad "project-starter private mode missing"
+grep -qF 'Never warn about missing branch protection on a private repo.' "$KIT/skills/start/SKILL.md" && grep -qF 'n/a (private)' "$KIT/skills/start/SKILL.md" \
+  && ok "start: no protection warning for private repos" || bad "start private-repo handling missing"
 [[ ${kit_v%.*} == "$rules_v" ]] && ok "versions agree: plugin $kit_v, rules v$rules_v" \
   || bad "plugin.json $kit_v vs universal-rules v$rules_v: bump both (major.minor must match)"
 
@@ -151,10 +157,16 @@ grep -q "no-commit-to-branch" "$P/.pre-commit-config.yaml" && ok "git hook block
   && ok "YAML parses" || echo "  - YAML check skipped (no PyYAML)"
 "$PY" "$SCAFFOLD" new --target "$P" --name x --purpose y | grep -q SKIP && ok "never overwrites" || bad "overwrote files"
 crlf=$(has_cr "$P"); [[ -z $crlf ]] && ok "scaffolded files use LF line endings" || bad "CRLF in: $crlf"
+grep -q '^- Repo visibility: private (default)' "$P/CLAUDE.md" && ok "visibility defaults to private in CLAUDE.md" || bad "CLAUDE.md visibility default"
+[[ $(grep -c 'no branch protection' "$P/STATUS.md") == 1 ]] && grep -q '2,000 free CI minutes' "$P/STATUS.md" \
+  && ok "private STATUS.md notes the protection gap once, and CI minutes" || bad "private STATUS.md note"
+! grep -q 'None yet' "$P/STATUS.md" && ! grep -qE '>>>|<<<' "$P/STATUS.md" && ok "private STATUS.md: no placeholder or markers" || bad "private STATUS.md leftovers"
 
 echo "== Scaffold (files only, template B, issues on)"
 Q="$TMP/files"; mkdir -p "$Q"
-"$PY" "$SCAFFOLD" new --target "$Q" --name quick --purpose "One-off export analysis" --database files --issues yes >/dev/null
+"$PY" "$SCAFFOLD" new --target "$Q" --name quick --purpose "One-off export analysis" --database files --issues yes --visibility public >/dev/null
+grep -q '^- Repo visibility: public' "$Q/CLAUDE.md" && ok "--visibility public recorded in CLAUDE.md" || bad "CLAUDE.md public visibility"
+! grep -q 'branch protection' "$Q/STATUS.md" && grep -q 'None yet' "$Q/STATUS.md" && ok "public STATUS.md has no protection-gap note" || bad "public STATUS.md note"
 [[ ! -f "$Q/docker-compose.yml" ]] && ok "no docker-compose for files-only" || bad "compose written"
 ! grep -q "services:" "$Q/.github/workflows/ci.yml" && ok "CI has no postgres service" || bad "CI service present"
 ! grep -q "POSTGRES" "$Q/.env.example" && ok ".env.example has no db keys" || bad "db keys present"

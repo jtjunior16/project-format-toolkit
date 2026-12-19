@@ -65,7 +65,10 @@ Report the result on one line, e.g. `Preflight: git ✓ Docker ✓ uv ✓ gh ✓
 6. **GitHub Issues**
    - **off** (default): *you track work in STATUS.md and the logs.*
    - **on**: adds bug/feature issue templates, and commits reference issue numbers. *Choose this if others will report bugs or request features.*
-7. **Overrides:** show the infrastructure defaults (uv, ruff, pytest, CI on push to main and on PRs, Parquet for saved tables) and ask: "Anything here this project should do differently?" Record each override, along with its reason.
+7. **Repo visibility**
+   - **private** (default): only you and people you invite can see it. *Choose this for client work, anything with business logic, or when unsure.* On GitHub's free plan a private repo can't use branch protection, so main is guarded locally by the Claude hook and the `no-commit-to-branch` git hook. Private repos get about 2,000 free CI minutes a month.
+   - **public**: anyone can read it. *Choose this for open-source or portfolio work.* Gets GitHub branch protection on main and unlimited free CI minutes.
+8. **Overrides:** show the infrastructure defaults (uv, ruff, pytest, CI on push to main and on PRs, Parquet for saved tables) and ask: "Anything here this project should do differently?" Record each override, along with its reason.
 
 Then **summarize all the answers in a short table and ask for confirmation** before writing anything. Also ask for a one-sentence "why" behind the key choices. It goes in the first decisions.md entry.
 
@@ -77,10 +80,10 @@ Run the script. It writes the files and never overwrites an existing one:
 uv run --no-project python "${CLAUDE_SKILL_DIR}/scripts/scaffold.py" new --target . \
   --name "<name>" --purpose "<purpose>" --type <analysis|pipeline|app> \
   --database <postgres|files> --pr-template <B|C> --deploy <none|scheduled|hosted> \
-  [--deploy-where "<where>"] --issues <yes|no> --why "<why>"
+  [--deploy-where "<where>"] --issues <yes|no> --visibility <private|public> --why "<why>"
 ```
 
-If the user chose any **overrides** in question 7, add them under "Project specifics" in CLAUDE.md, and add one decisions.md entry per override (Asked / Chose / Why). Never edit `.claude/universal-rules.md`.
+If the user chose any **overrides** in question 8, add them under "Project specifics" in CLAUDE.md, and add one decisions.md entry per override (Asked / Chose / Why). Never edit `.claude/universal-rules.md`.
 
 Create the project's virtual environment in `.venv` (already in `.gitignore`). uv picks a Python that satisfies `requires-python` in `pyproject.toml`, and downloads one if needed:
 
@@ -115,8 +118,8 @@ From here on, every change reaches main through a branch and a squash-merged PR 
 1. **.env**: run `uv run --no-project python scripts/sync_env.py`, which creates `.env` from `.env.example`. **You never read or edit `.env`.** Tell the user which key names to fill in.
    - If postgres, give the example format: `DATABASE_URL=postgresql+psycopg://<POSTGRES_USER>:<POSTGRES_PASSWORD>@localhost:5432/<POSTGRES_DB>`. **Pause and ask the user to fill in `.env` and tell you when they're done.**
    - Then run `docker compose up -d`, `docker compose ps` (wait for healthy), and `uv run --env-file .env alembic upgrade head`.
-2. **GitHub remote:** check `git remote get-url origin`. If there's none, ask public or private, then offer: `gh repo create <name> --<public|private> --source=. --remote=origin`. Mention that branch protection (step 6) is free on public repos, but a private repo on GitHub's free plan can't use it.
-3. **STATUS.md:** write "Where things stand" with what was set up and anything left for the user (e.g. blank `.env` keys), so it's part of the first commit.
+2. **GitHub remote:** check `git remote get-url origin`. If there's none, offer to create it with the visibility from the interview (don't ask again): `gh repo create <name> --private --source=. --remote=origin` (or `--public`). If a remote already exists, check that its visibility (`gh repo view --json visibility -q .visibility`) matches CLAUDE.md, and if not, ask the user which is right and fix CLAUDE.md.
+3. **STATUS.md:** write "Where things stand" with what was set up and anything left for the user (e.g. blank `.env` keys), so it's part of the first commit. For a private repo, scaffold.py has already put the branch-protection gap and the CI-minutes note under "Open questions". Keep it, and don't add it a second time.
 4. **First commit and push** (the one direct commit to main):
    ```bash
    uv run pre-commit run gitleaks --all-files   # hooks aren't installed yet, so scan by hand
@@ -133,7 +136,7 @@ From here on, every change reaches main through a branch and a squash-merged PR 
      -F allow_rebase_merge=false -f squash_merge_commit_title=PR_TITLE \
      -f squash_merge_commit_message=PR_BODY -F delete_branch_on_merge=true
    ```
-7. **Branch protection** (main changes only through a PR that passed CI, for everyone, not just Claude; no force-pushes):
+7. **Branch protection** (main changes only through a PR that passed CI, for everyone, not just Claude; no force-pushes). **Private repo: skip this step.** Don't run it, because on GitHub's free plan it fails with 403. Say in one line that main is guarded by the Claude hook and `no-commit-to-branch`, and that STATUS.md already records the gap. **Public repo:**
    ```bash
    gh api -X PUT "repos/{owner}/{repo}/branches/main/protection" \
      -H "Accept: application/vnd.github+json" --input - <<'EOF'
@@ -142,7 +145,7 @@ From here on, every change reaches main through a branch and a squash-merged PR 
     "restrictions": null, "allow_force_pushes": false, "allow_deletions": false}
    EOF
    ```
-   `checks` is the CI job name in `.github/workflows/ci.yml`. If it fails with 403 (a private repo on GitHub's free plan), say so in one line. The Claude hook and the `no-commit-to-branch` git hook still block direct commits locally. Note the gap in STATUS.md's open questions through a `docs/` branch and PR.
+   `checks` is the CI job name in `.github/workflows/ci.yml`. If it still fails (e.g. the repo is private after all, or on an organization plan without protection), show the error, say the local hooks still guard main, and fix the visibility line in CLAUDE.md if it's wrong.
 
 ## 5. Finish
 

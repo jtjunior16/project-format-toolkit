@@ -30,4 +30,5 @@ Copied files don't update themselves when the plugin updates (live vs. copied). 
    - `.pre-commit-config.yaml`: add the `pre-commit-hooks` repo with `no-commit-to-branch` (copy the block from `${CLAUDE_SKILL_DIR}/../project-starter/templates/pre-commit-config.yaml`), then run `uv run pre-commit install --hook-type pre-commit --hook-type commit-msg`.
    - `.github/workflows/ci.yml`: add the `pull_request: types: [...]` line and the PR-title step, and pin `astral-sh/setup-uv@v10.3.3`. Compare against `${CLAUDE_SKILL_DIR}/../project-starter/templates/github/workflows/ci.yml.tmpl`.
    - CLAUDE.md: delete the "Unfinished work at shutdown" line.
-   - Offer to apply the repo settings and branch protection from project-starter §4 steps 6–7.
+   - Offer to apply the repo settings from project-starter §4 step 6, and branch protection (step 7) only if the repo is public.
+9. **Coming from before v1.8** (repo visibility)? If CLAUDE.md has no `Repo visibility:` line, check `gh repo view --json visibility -q .visibility` and add `- Repo visibility: private` or `- Repo visibility: public` under "Project specifics" in the same PR. Without the line, the kit treats the repo as private.
