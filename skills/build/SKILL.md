@@ -56,7 +56,7 @@ git commit -m "<PR title>"     # one Conventional Commit; the hooks must pass, n
 git push -u origin HEAD
 gh pr create --base main --title "<PR title>" --body-file <body>
 ```
-Body: the project's PR template (B Standard: What · Why · How tested · Risks & rollback; C Data for data projects). "How tested" quotes the real test results and review verdicts. Note it if a changed file is copied into projects (for this plugin: `SYNCED` in `scaffold.py`).
+Body: the project's PR template (B Standard: What · Why · How tested · Risks & rollback; C Data for data projects), ending with `## Lessons for other projects`. "How tested" quotes the real test results and review verdicts. For the Lessons section, check the run (retries, failed attempts, review findings) against the five tests in universal-rules §4. Write `None`, or the lessons; add each accepted lesson to `~/.claude/lessons/` (topic file + INDEX.md line) and show it in your final summary. Note it if a changed file is copied into projects (for this plugin: `SYNCED` in `scaffold.py`).
 
 ## 8. Scribe
 Dispatch `project-format-toolkit:scribe` with the approved plan, every agent's report, every decision made during the run (including the user's answers in steps 2 and any stops), the branch and the PR URL. Then commit its changes as `docs: record <topic> in project logs` and push to the same branch.

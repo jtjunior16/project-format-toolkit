@@ -32,3 +32,8 @@ Copied files don't update themselves when the plugin updates (live vs. copied). 
    - CLAUDE.md: delete the "Unfinished work at shutdown" line.
    - Offer to apply the repo settings from project-starter §4 step 6, and branch protection (step 7) only if the repo is public.
 9. **Coming from before v1.8** (repo visibility)? If CLAUDE.md has no `Repo visibility:` line, check `gh repo view --json visibility -q .visibility` and add `- Repo visibility: private` or `- Repo visibility: public` under "Project specifics" in the same PR. Without the line, the kit treats the repo as private.
+10. **Coming from before v1.9** (cross-project lessons)? Step 3 copies `scripts/check_pr_body.py`, and step 4 shows the new `~/.claude/lessons/**` permissions in settings.json. Make these changes by hand in the same PR:
+   - `.github/workflows/ci.yml`: add the "PR body has a Lessons for other projects section" step after the STATUS.md step. Copy it from `${CLAUDE_SKILL_DIR}/../project-starter/templates/github/workflows/ci.yml.tmpl`.
+   - `.github/pull_request_template.md`: append the `## Lessons for other projects` section from `${CLAUDE_SKILL_DIR}/../project-starter/templates/github/pull_request_template_B.md` (or `_C.md`).
+   - Create the label: `gh label create skip-lessons`.
+   - This sync PR's own body needs the section too (`None` is fine), or the new CI step fails it.

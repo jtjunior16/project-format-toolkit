@@ -1,6 +1,17 @@
 # Decisions
 _Newest first. One entry per decision: what was asked, what we chose, why. Never edit old entries. Add a new one that supersedes them._
 
+## 2026-12-22: Cross-project lessons live in ~/.claude/lessons/, are captured at the PR step, and load through a plugin hook
+Asked: Claude starts each session blank and auto-memory is per project, so a hard-won fix in one project is lost in the next. How should lessons reach every future project? (Design settled in a chess_training session; four details settled here.)
+Chose:
+- Store: `~/.claude/lessons/`, one Markdown file per topic plus `INDEX.md` (one line per lesson). Entries carry a date and source project and read "When X, do Y, because Z."
+- Load: a plugin-level SessionStart hook (`hooks/hooks.json` → `hooks/lessons_index.py`), not the copied per-project `session_start.py`, so it runs in every project where the plugin is enabled. Silent when the index is missing. Not also imported from `~/.claude/CLAUDE.md`, which would load it twice.
+- Size limit: the hook shows the first 60 index lines and warns past that, and §4 says to merge lessons to stay under it.
+- Capture: at the PR step, not in /save-state. universal-rules §3/§4 (v1.9) add a `## Lessons for other projects` section to both PR templates, the five tests, and pruning in place. Claude writes accepted lessons and shows them in its summary without asking.
+- Gate: `scripts/check_pr_body.py` (synced) fails a PR whose body lacks the section or leaves it empty; the CI step is skipped by a separate `skip-lessons` label. CI can't write to the home folder, so the content stays judgment (pr-reviewer checks it).
+- save-state's `gh pr create --fill` calls now pass an explicit body with the section, or they would fail the gate. Minor bump to 1.9.0; sync-rules step 10 lists the manual changes for existing projects.
+Why: the plugin is the one thing loaded in every project, so it should carry the lessons; the user's home folder is the only place shared by all projects without leaking into any repo. Work now ends at each PR, so that is where the question gets asked. A checker script is testable in the selftest, unlike inline shell. A separate label keeps skipping one gate from skipping the other. Alternatives that lost: capture in /save-state (rarely run now); CLAUDE.md import (double load, no silence when missing, no size cap); reusing `skip-status`.
+
 ## 2026-12-18: Repo visibility is a project-specific setting, private by default
 Asked: Add a private-repo mode. Private repos on GitHub's free plan can't use branch protection, so the protection step fails with a 403.
 Chose:

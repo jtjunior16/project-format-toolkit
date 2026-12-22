@@ -31,7 +31,7 @@ has_cr() { # lists files under $1 (a file or a dir, .git skipped) that contain a
 file_json() { "$PY" -c 'import json,sys; print(json.dumps({"tool_name":sys.argv[1],"tool_input":{"file_path":sys.argv[2]},"cwd":sys.argv[3]}))' "$1" "$2" "$P"; }
 
 echo "== Manifests"
-for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json skills/project-starter/templates/claude/settings.json; do
+for f in .claude-plugin/plugin.json .claude-plugin/marketplace.json hooks/hooks.json skills/project-starter/templates/claude/settings.json; do
   "$PY" -m json.tool "$KIT/$f" >/dev/null && ok "valid JSON: $f" || bad "invalid JSON: $f"
 done
 for s in "$KIT"/skills/*/SKILL.md "$KIT"/agents/*.md; do
@@ -123,6 +123,43 @@ grep -qF 'Never warn about missing branch protection on a private repo.' "$KIT/s
 [[ ${kit_v%.*} == "$rules_v" ]] && ok "versions agree: plugin $kit_v, rules v$rules_v" \
   || bad "plugin.json $kit_v vs universal-rules v$rules_v: bump both (major.minor must match)"
 
+echo "== Lessons hook (plugin SessionStart)"
+LH="$KIT/hooks/lessons_index.py"
+"$PY" -c 'import json,sys,os; d=json.load(open(sys.argv[1])); cmds=[h["command"] for g in d["hooks"]["SessionStart"] for h in g["hooks"]]; sys.exit(0 if any("${CLAUDE_PLUGIN_ROOT}/hooks/lessons_index.py" in c for c in cmds) and os.path.isfile(sys.argv[2]) else 1)' "$KIT/hooks/hooks.json" "$LH" \
+  && ok "hooks.json runs hooks/lessons_index.py on SessionStart" || bad "hooks.json does not point at lessons_index.py"
+lessons() { CLAUDE_LESSONS_DIR="$1" "$PY" "$LH"; echo "EXIT=$?"; }
+out=$(lessons "$TMP/no-lessons"); [[ $out == "EXIT=0" ]] && ok "lessons: missing folder, silent, exit 0" || bad "lessons: missing folder printed: $out"
+L="$TMP/lessons"; mkdir -p "$L"; printf '# Lessons index\n\n' > "$L/INDEX.md"
+out=$(lessons "$L"); [[ $out == "EXIT=0" ]] && ok "lessons: index with no entries, silent" || bad "lessons: empty index printed: $out"
+printf '# Lessons index\n- windows.md: PS 5.1 native stderr becomes an error\n' > "$L/INDEX.md"
+out=$(lessons "$L"); [[ $out == *"Cross-project lessons"* && $out == *"windows.md: PS 5.1"* && $out != *"not shown"* && $out == *"EXIT=0" ]] \
+  && ok "lessons: prints header and index" || bad "lessons: index not printed"
+{ echo "# Lessons index"; for i in $(seq 1 70); do echo "- t.md: lesson $i"; done; } > "$L/INDEX.md"
+out=$(lessons "$L"); [[ $out == *"lesson 59"* && $out != *"lesson 60"* && $out == *"11 not shown"* && $out == *"EXIT=0" ]] \
+  && ok "lessons: over 60 lines, shows 60 and warns" || bad "lessons: size limit not applied"
+printf '\xff\xfe- bad bytes\n' > "$L/INDEX.md"
+out=$(lessons "$L"); [[ $out == *"EXIT=0" ]] && ok "lessons: bad bytes never fail the session" || bad "lessons: bad bytes exit nonzero"
+
+echo "== PR body check (Lessons section)"
+PB="$KIT/skills/project-starter/templates/scripts/check_pr_body.py"
+body() { printf "$1" > "$TMP/body.md"; "$PY" "$PB" "$TMP/body.md" 2>/dev/null; }
+body '## What\nx\n\n## Lessons for other projects\nNone\n' && ok "PR body: None passes" || bad "PR body: None rejected"
+body '## What\nx\n\n## Lessons for other projects\n- When X, do Y, because Z.\n\n## Extra\n' && ok "PR body: a lesson passes" || bad "PR body: lesson rejected"
+body '## What\r\nx\r\n\r\n## Lessons for other projects\r\nNone\r\n' && ok "PR body: CRLF body passes" || bad "PR body: CRLF rejected"
+body '## What\nx\n\n## How tested\nselftest\n' && bad "PR body: missing section passed" || ok "PR body: missing section fails"
+body '## What\nx\n\n## Lessons for other projects\n<!-- None, or the lessons -->\n\n## Next\nNone\n' && bad "PR body: comment-only section passed" || ok "PR body: comment-only section fails"
+for f in .github/pull_request_template.md skills/project-starter/templates/github/pull_request_template_B.md skills/project-starter/templates/github/pull_request_template_C.md; do
+  grep -qx '## Lessons for other projects' "$KIT/$f" && ok "PR template has Lessons section: $f" || bad "PR template missing Lessons section: $f"
+done
+grep -q 'check_pr_body.py' "$KIT/.github/workflows/ci.yml" && grep -q "'skip-lessons'" "$KIT/.github/workflows/ci.yml" \
+  && ok "plugin CI checks the Lessons section, skip-lessons skips it" || bad "plugin CI Lessons step missing"
+grep -qF '**Every PR body ends with `## Lessons for other projects`**' "$RULES" && grep -qF '**The five tests.**' "$RULES" && grep -qF '~/.claude/lessons/' "$RULES" \
+  && ok "rules: Lessons section, five tests and store" || bad "rules: lessons rules missing"
+grep -q 'Lessons for other projects' "$KIT/skills/save-state/SKILL.md" && ! grep -q -- '--fill' "$KIT/skills/save-state/SKILL.md" \
+  && ok "save-state PR bodies include the Lessons section" || bad "save-state still uses --fill (no Lessons section)"
+grep -q 'before v1.9' "$KIT/skills/sync-rules/SKILL.md" && grep -q 'skip-lessons' "$KIT/skills/sync-rules/SKILL.md" \
+  && ok "sync-rules tells pre-1.9 projects what to change by hand" || bad "sync-rules v1.9 step missing"
+
 echo "== Scaffold (postgres, template C)"
 P="$TMP/pg"; mkdir -p "$P"; git -C "$P" init -q -b main
 "$PY" "$SCAFFOLD" new --target "$P" --name churn-analysis --purpose "Why churn rose in Q3" \
@@ -130,7 +167,7 @@ P="$TMP/pg"; mkdir -p "$P"; git -C "$P" init -q -b main
 for f in CLAUDE.md STATUS.md README.md .claude/universal-rules.md .claude/settings.json .claude/hooks/guard.py \
   .claude/hooks/session_start.py .github/workflows/ci.yml .github/pull_request_template.md docker-compose.yml \
   .env.example .gitignore .gitattributes config.yaml pyproject.toml .pre-commit-config.yaml scripts/sync_env.py \
-  scripts/check_commit_msg.py docs/decisions.md docs/journal.md tests/test_smoke.py; do
+  scripts/check_commit_msg.py scripts/check_pr_body.py docs/decisions.md docs/journal.md tests/test_smoke.py; do
   [[ -f "$P/$f" ]] || bad "missing $f"
 done; ok "all expected files present"
 ! grep -rqE '{{[A-Z_]+}}' "$P" --exclude-dir=.git && ok "no unfilled placeholders" || bad "unfilled placeholders"
@@ -142,6 +179,9 @@ kit_gate=$(grep -m1 'grep -qx STATUS.md' "$KIT/.github/workflows/ci.yml" | sed '
 [[ -n $gate && $gate == "$kit_gate" ]] && ok "CI STATUS.md gate in project and plugin CI" || bad "CI STATUS.md gate missing or differs"
 grep -q "skip-status" "$P/.github/workflows/ci.yml" && grep -q "labeled, unlabeled" "$P/.github/workflows/ci.yml" \
   && ok "CI STATUS gate: skip-status label re-runs" || bad "CI STATUS gate label handling"
+grep -q 'uv run --no-project python scripts/check_pr_body.py' "$P/.github/workflows/ci.yml" && grep -q "'skip-lessons'" "$P/.github/workflows/ci.yml" \
+  && ok "project CI checks the Lessons section, skip-lessons skips it" || bad "project CI Lessons step missing"
+grep -qx '## Lessons for other projects' "$P/.github/pull_request_template.md" && ok "scaffolded PR template has Lessons section" || bad "scaffolded PR template missing Lessons"
 G="$TMP/gate"; mkdir -p "$G"; git -C "$G" init -q -b main
 gc() { git -C "$G" -c user.email=t@t -c user.name=t commit -qm "$1" --no-verify; }
 echo a > "$G/a.txt"; echo s > "$G/STATUS.md"; git -C "$G" add -A; gc "chore: base"
