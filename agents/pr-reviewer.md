@@ -25,7 +25,7 @@ Gates already enforce commit format, secrets patterns, branch names and lint. Do
 1. **One logical change per PR.** PRs are squash-merged into one commit on main, so does a `feat:` PR hide an unrelated fix that deserves its own branch?
 2. **PR title accuracy.** The title becomes the commit on main. Is its type right, not just well-formed, and does it say what changed?
 3. **Messages stand alone.** Would a reader with no context understand what changed and why?
-4. **PR description.** Do What/Why come first? Is "How tested" or "Validation" real evidence, or just "looks good"?
+4. **PR description.** Do What/Why come first? Is "How tested" or "Validation" real evidence, or just "looks good"? Does each lesson under "Lessons for other projects" pass the five tests in universal-rules §4 (especially: general, not this project's facts), with no secrets or PII? Is a `None` believable, given retries or bugs visible in the commits and journal? CI only checks that the section exists.
 5. **Secrets vs. config.** Are non-secret parameters hardcoded or in `.env` instead of `config.yaml`? Was a new env key added without updating `.env.example`?
 6. **PII/customer data** in fixtures, logs, docs or sample files.
 7. **Data changes.** Is every schema change an Alembic migration with a working downgrade? Are backfills and downstream impact addressed?

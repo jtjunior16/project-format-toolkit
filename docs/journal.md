@@ -1,6 +1,12 @@
 # Journal
 _Newest first. Short entries as work happens: what was done, what was learned, what surprised us._
 
+## 2026-12-22
+- Added cross-project lessons (v1.9.0, `feat/cross-project-lessons`). A plugin SessionStart hook prints `~/.claude/lessons/INDEX.md` into every session; PR templates B and C and this repo's template gain `## Lessons for other projects`; CI fails a PR without it (`skip-lessons` label to skip); universal-rules §3/§4 add the five tests and pruning. Created the store on this machine with 7 seed lessons from chess_training.
+- Found while planning: the brief assumed a 1.7 → 1.8 bump, but 1.8.0 had already shipped, so this is 1.9.0. save-state opened PRs with `gh pr create --fill`, whose body would have failed the new gate; it now passes an explicit body.
+- Plugin hooks are declared in `hooks/hooks.json` at the plugin root and use `${CLAUDE_PLUGIN_ROOT}`; confirmed against installed official plugins before building.
+- Selftest 206 passed, 0 failed (21 new checks). Lessons from this PR: none passed the five tests.
+
 ## 2026-12-18
 - Added private-repo mode (v1.8.0, `feat/private-repo-mode`). The interview asks the repo's visibility (default private), and CLAUDE.md records it. project-starter creates the repo with `gh repo create --private` and skips branch protection on private repos instead of letting it fail with a 403. Scaffolded STATUS.md notes the gap once, plus the ~2,000 free CI minutes a month. `/start` now checks branch protection on public repos and shows `n/a (private)` on private ones.
 - Found while planning: `/start` never checked branch protection, so "don't flag it for private repos" meant adding the check for public repos first. There's no changelog file: the journal and decisions log serve that purpose.

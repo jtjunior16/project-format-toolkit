@@ -1,0 +1,16 @@
+{
+  "description": "Loads the cross-project lessons index (~/.claude/lessons/INDEX.md) into every session. Says nothing if the folder doesn't exist.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-project python \"${CLAUDE_PLUGIN_ROOT}/hooks/lessons_index.py\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

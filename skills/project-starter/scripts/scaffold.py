@@ -42,6 +42,7 @@ SYNCED = {
     "claude/hooks/session_start.py": ".claude/hooks/session_start.py",
     "scripts/sync_env.py": "scripts/sync_env.py",
     "scripts/check_commit_msg.py": "scripts/check_commit_msg.py",
+    "scripts/check_pr_body.py": "scripts/check_pr_body.py",
 }
 
 EXECUTABLE = {
@@ -49,6 +50,7 @@ EXECUTABLE = {
     ".claude/hooks/session_start.py",
     "scripts/sync_env.py",
     "scripts/check_commit_msg.py",
+    "scripts/check_pr_body.py",
 }
 
 
@@ -138,6 +140,7 @@ def cmd_new(a: argparse.Namespace) -> None:
         "pre-commit-config.yaml": ".pre-commit-config.yaml",
         "scripts/sync_env.py": "scripts/sync_env.py",
         "scripts/check_commit_msg.py": "scripts/check_commit_msg.py",
+        "scripts/check_pr_body.py": "scripts/check_pr_body.py",
         "claude/settings.json": ".claude/settings.json",
         "claude/hooks/guard.py": ".claude/hooks/guard.py",
         "claude/hooks/session_start.py": ".claude/hooks/session_start.py",

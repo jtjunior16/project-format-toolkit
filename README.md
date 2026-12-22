@@ -18,6 +18,7 @@ Scaffolds new repos with one set of conventions, enforced in two layers:
 | `skills/toolkit/` | skill | `/project-format-toolkit:toolkit`: list commands and trigger phrases |
 | `skills/sync-rules/` | skill | `/project-format-toolkit:sync-rules`: update copied files in an existing project |
 | `skills/build/` | skill | `/project-format-toolkit:build`: runs the agent team for one change (plan → your OK → build → review → PR → logs → merge) |
+| `hooks/` | plugin hook | SessionStart hook that prints `~/.claude/lessons/INDEX.md` (cross-project lessons) into every session where the plugin is enabled. Silent if the file doesn't exist |
 | `agents/architect.md` | agent | Turns a request into a plan: files with one owner agent each, interfaces, tests, risks, branch and PR title (read-only) |
 | `agents/coder.md` | agent | Implements one task, editing only the files the plan assigns to it, then runs lint and tests |
 | `agents/test-writer.md` | agent | Writes tests from the plan, not from the coder's code, editing only test files |

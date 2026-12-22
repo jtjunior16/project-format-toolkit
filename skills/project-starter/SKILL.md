@@ -56,8 +56,8 @@ Report the result on one line, e.g. `Preflight: git ✓ Docker ✓ uv ✓ gh ✓
    - **postgres** (default): PostgreSQL 16 in Docker, schema changes through Alembic migrations. *Choose this when you'll store and query structured data across sessions, or other code will read the data.*
    - **files**: Parquet/CSV files queried with pandas or DuckDB, no server. *Choose this when the data fits in files and only you read it, e.g. a one-off analysis of an export.*
 4. **PR template** (suggest C if they chose postgres or pipeline)
-   - **B Standard:** What · Why · How tested · Risks & rollback. *Choose this for most code changes.*
-   - **C Data:** What · Why · Data impact · Validation · Rollback. *Choose this when changes touch tables, schemas or backfills.*
+   - **B Standard:** What · Why · How tested · Risks & rollback · Lessons for other projects. *Choose this for most code changes.*
+   - **C Data:** What · Why · Data impact · Validation · Rollback · Lessons for other projects. *Choose this when changes touch tables, schemas or backfills.*
 5. **Deploy target**
    - **none** (default): *you run it yourself (analysis, notebooks, one-off scripts).*
    - **scheduled**: *must run while your laptop is closed (e.g. a nightly pipeline).* Ask where (GitHub Actions cron, a cloud scheduler, etc.).
